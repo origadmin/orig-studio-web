@@ -23,11 +23,7 @@ export default function LegalPage({kind}: { kind: LegalKind }) {
                 <h1 className="text-2xl font-bold text-foreground">{TITLES[kind]}</h1>
             </div>
             <div className="bg-card rounded-lg border border-border p-8">
-                {content ? (
-                    <div className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{content}</div>
-                ) : (
-                    <p className="text-muted-foreground">Content not configured.</p>
-                )}
+                <div className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{content}</div>
             </div>
         </div>
     );

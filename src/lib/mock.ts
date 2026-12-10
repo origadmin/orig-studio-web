@@ -361,11 +361,11 @@ const mockRoutes: [RegExp, MockHandler][] = [
         ],
         featured_users: [],
         site: {
-            name: '',
+            name: 'Media Portal',
             default_lang: 'en',
             // ModulePortalConfig site fields
-            site_name: '',
-            site_description: '',
+            site_name: 'Media Portal',
+            site_description: 'A modern media content platform',
             allow_registration: true,
             allow_upload: true,
         },
@@ -514,8 +514,8 @@ const mockRoutes: [RegExp, MockHandler][] = [
 
     // Settings
     [/\/admin\/settings$/, () => ({
-        site_name: '', site_description: '',
-        site_url: '', contact_email: '',
+        site_name: 'Media Portal', site_description: 'A modern media content platform',
+        site_url: 'https://portal.example.com', contact_email: 'admin@example.com',
         default_language: 'en', maintenance_mode: false, registration_enabled: true,
         max_upload_size: '500', storage_driver: 's3',
     })],
