@@ -56,6 +56,7 @@ import {settingsApi, type SettingsMap} from '@/lib/api/system';
 import {api} from '@/lib/request';
 import {useQueryClient} from '@tanstack/react-query';
 import {ImageUploadField} from '@/components/upload/ImageUploadField';
+import BrandingContentTab, {type BrandingFormValues} from '@/components/admin/BrandingContentTab';
 import {ThemeSwitcher} from '@/themes';
 import {Button} from '@/components/ui/button';
 import {Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter} from '@/components/ui/card';
@@ -72,7 +73,7 @@ import {Progress} from '@/components/ui/progress';
 import {Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator} from '@/components/ui/breadcrumb';
 import {Link} from '@tanstack/react-router';
 
-interface FormData {
+interface FormData extends BrandingFormValues {
     site_name: string;
     site_description: string;
     site_logo_url: string;
@@ -210,6 +211,17 @@ const defaultFormData: FormData = {
     site_name: '',
     site_description: '',
     site_logo_url: '',
+    // BR-7 branding fields — empty means "fall back to built-in default content"
+    site_favicon_url: '',
+    site_tagline: '',
+    site_copyright: '',
+    footer_groups: '',
+    footer_social: '',
+    about_title: '',
+    about_description: '',
+    legal_terms_content: '',
+    legal_privacy_content: '',
+    legal_cookies_content: '',
     base_urls: [],
     primary_url: '',
     allow_registration: 'true',
@@ -273,6 +285,7 @@ const defaultFormData: FormData = {
 
 const tabs = [
     {id: 'general', labelKey: 'settings.tabs.general'},
+    {id: 'content', labelKey: 'settings.tabs.content'},
     {id: 'storage', labelKey: 'settings.tabs.storage'},
     {id: 'media', labelKey: 'settings.tabs.media'},
     {id: 'email', labelKey: 'settings.tabs.email'},
@@ -357,6 +370,17 @@ const Settings: React.FC = () => {
                 site_name: getVal('site_name') || prev.site_name,
                 site_description: getVal('site_description') || prev.site_description,
                 site_logo_url: getVal('site_logo_url') || prev.site_logo_url,
+                // BR-7 branding fields (防御式：空值保留空串 → 前端回退默认内容)
+                site_favicon_url: getVal('site_favicon_url'),
+                site_tagline: getVal('site_tagline'),
+                site_copyright: getVal('site_copyright'),
+                footer_groups: getVal('footer_groups'),
+                footer_social: getVal('footer_social'),
+                about_title: getVal('about_title'),
+                about_description: getVal('about_description'),
+                legal_terms_content: getVal('legal_terms_content'),
+                legal_privacy_content: getVal('legal_privacy_content'),
+                legal_cookies_content: getVal('legal_cookies_content'),
                 base_urls: parseBaseUrls(getVal('base_urls')),
                 primary_url: getVal('primary_url') || prev.primary_url,
                 allow_registration: getVal('allow_registration') || prev.allow_registration,
@@ -554,6 +578,17 @@ const Settings: React.FC = () => {
                 site_name: formData.site_name,
                 site_description: formData.site_description,
                 site_logo_url: formData.site_logo_url,
+                // BR-7 branding fields
+                site_favicon_url: formData.site_favicon_url,
+                site_tagline: formData.site_tagline,
+                site_copyright: formData.site_copyright,
+                footer_groups: formData.footer_groups,
+                footer_social: formData.footer_social,
+                about_title: formData.about_title,
+                about_description: formData.about_description,
+                legal_terms_content: formData.legal_terms_content,
+                legal_privacy_content: formData.legal_privacy_content,
+                legal_cookies_content: formData.legal_cookies_content,
                 base_urls: JSON.stringify(formData.base_urls.filter(u => u.trim())),
                 primary_url: formData.primary_url,
                 allow_registration: formData.allow_registration,
@@ -938,6 +973,25 @@ const Settings: React.FC = () => {
                                 </div>
                             </div>
                         </div>
+                    </TabsContent>
+
+                    {/* ===== Tab: Site Content (BR-7 / 14-DESIGN) ===== */}
+                    <TabsContent value="content">
+                        <BrandingContentTab
+                            values={{
+                                site_favicon_url: formData.site_favicon_url,
+                                site_tagline: formData.site_tagline,
+                                site_copyright: formData.site_copyright,
+                                footer_groups: formData.footer_groups,
+                                footer_social: formData.footer_social,
+                                about_title: formData.about_title,
+                                about_description: formData.about_description,
+                                legal_terms_content: formData.legal_terms_content,
+                                legal_privacy_content: formData.legal_privacy_content,
+                                legal_cookies_content: formData.legal_cookies_content,
+                            }}
+                            onChange={(field, value) => handleInputChange(field, value)}
+                        />
                     </TabsContent>
 
                     {/* ===== Tab: Storage ===== */}

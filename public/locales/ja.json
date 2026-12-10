@@ -1898,9 +1898,37 @@
       "security": "セキュリティ",
       "modules": "モジュール",
       "features": "機能",
-      "system": "システム"
+      "system": "システム",
+      "content": "サイトコンテンツ"
     },
-    "backToPortal": "ポータルに戻る"
+    "backToPortal": "ポータルに戻る",
+    "content": {
+      "identity": "サイト情報",
+      "identityDesc": "名称・説明・ロゴは「一般」タブで設定します。",
+      "favicon": "サイトアイコン (Favicon)",
+      "taglineTitle": "タグラインと著作権",
+      "tagline": "フッターのタグライン",
+      "copyright": "著作権テキスト",
+      "copyrightHint": "現在の年が自動的に追加されます。",
+      "footer": "フッターナビゲーション",
+      "footerDesc": "サイトのフッターに表示されるグループとリンク。",
+      "restoreDefault": "デフォルトに戻す",
+      "emptyFooter": "グループが未設定です。デフォルトのフッターが表示されます。",
+      "groupTitle": "グループ名",
+      "linkLabel": "ラベル",
+      "addLink": "リンクを追加",
+      "addGroup": "グループを追加",
+      "social": "ソーシャルリンク",
+      "addSocial": "ソーシャルリンクを追加",
+      "about": "About ページ",
+      "aboutTitle": "タイトル",
+      "aboutBody": "本文",
+      "legal": "規約ページ",
+      "legalDesc": "フッターの規約リンクは保持され、本文のみ変更可能です。",
+      "terms": "利用規約",
+      "privacy": "プライバシー",
+      "cookies": "Cookie ポリシー"
+    }
   },
   "theme": {
     "appearanceMode": "外観モード",

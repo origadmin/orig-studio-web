@@ -2097,9 +2097,37 @@
       "security": "安全",
       "modules": "模块",
       "features": "功能",
-      "system": "系统"
+      "system": "系统",
+      "content": "站点内容"
     },
-    "backToPortal": "返回门户"
+    "backToPortal": "返回门户",
+    "content": {
+      "identity": "站点身份",
+      "identityDesc": "名称、描述与 Logo 在「通用」页签配置。",
+      "favicon": "站点图标 (Favicon)",
+      "taglineTitle": "标语与版权",
+      "tagline": "页脚标语",
+      "copyright": "版权文本",
+      "copyrightHint": "当前年份将自动追加。",
+      "footer": "页脚导航",
+      "footerDesc": "站点页脚显示的分组与链接。",
+      "restoreDefault": "恢复默认",
+      "emptyFooter": "未配置分组，站点将显示默认页脚。",
+      "groupTitle": "分组标题",
+      "linkLabel": "名称",
+      "addLink": "添加链接",
+      "addGroup": "添加分组",
+      "social": "社交链接",
+      "addSocial": "添加社交链接",
+      "about": "关于页",
+      "aboutTitle": "标题",
+      "aboutBody": "正文",
+      "legal": "协议页",
+      "legalDesc": "页脚协议链接保留，仅正文可替换。",
+      "terms": "服务条款",
+      "privacy": "隐私政策",
+      "cookies": "Cookie 政策"
+    }
   },
   "theme": {
     "appearanceMode": "外观模式",

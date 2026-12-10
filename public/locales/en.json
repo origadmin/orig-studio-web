@@ -2044,9 +2044,37 @@
       "security": "Security",
       "modules": "Modules",
       "features": "Features",
-      "system": "System"
+      "system": "System",
+      "content": "Site Content"
     },
-    "backToPortal": "Back to portal"
+    "backToPortal": "Back to portal",
+    "content": {
+      "identity": "Site Identity",
+      "identityDesc": "Name, description and logo are configured in the General tab.",
+      "favicon": "Site Favicon",
+      "taglineTitle": "Tagline & Copyright",
+      "tagline": "Footer Tagline",
+      "copyright": "Copyright Text",
+      "copyrightHint": "The current year is appended automatically.",
+      "footer": "Footer Navigation",
+      "footerDesc": "Groups and links shown in the site footer.",
+      "restoreDefault": "Restore default",
+      "emptyFooter": "No groups configured. The default footer is shown on the site.",
+      "groupTitle": "Group title",
+      "linkLabel": "Label",
+      "addLink": "Add link",
+      "addGroup": "Add group",
+      "social": "Social Links",
+      "addSocial": "Add social link",
+      "about": "About Page",
+      "aboutTitle": "Title",
+      "aboutBody": "Body",
+      "legal": "Legal Pages",
+      "legalDesc": "Footer agreement links are kept; only the body text is replaceable.",
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "cookies": "Cookies"
+    }
   },
   "theme": {
     "appearanceMode": "Appearance Mode",
