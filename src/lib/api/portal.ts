@@ -367,6 +367,16 @@ export interface ModulePortalConfig {
         primary_url?: string;
         allowed_urls?: string[];
         site_logo_url?: string;
+        site_favicon_url?: string;
+        site_tagline?: string;
+        site_copyright?: string;
+        footer_groups?: {title: string; links: {label: string; url: string}[]}[];
+        footer_social?: {label: string; url: string; icon: string}[];
+        about_title?: string;
+        about_description?: string;
+        legal_terms_content?: string;
+        legal_privacy_content?: string;
+        legal_cookies_content?: string;
         allow_registration: boolean;
         allow_upload: boolean;
     };

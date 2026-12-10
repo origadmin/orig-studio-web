@@ -289,9 +289,9 @@ const LiveRoomsTab: React.FC = () => {
 
     /* ── Config panel data ─────────────────────────────────────── */
     const configRoom = selectedRoom || editingRoom;
-    const rtmpUrl = configRoom?.rtmp_url || 'rtmp://stream.origstudio.io/live';
+    const rtmpUrl = configRoom?.rtmp_url || '';
     const streamKey = configRoom?.id ? `os_ent_${configRoom.id.substring(0, 8)}` : 'os_ent_441_9901_x_v88';
-    const hlsUrl = configRoom?.hls_url || 'https://hls.origstudio.io/live.m3u8';
+    const hlsUrl = configRoom?.hls_url || '';
 
     return (
         <>

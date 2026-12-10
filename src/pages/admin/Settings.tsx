@@ -1,5 +1,6 @@
 import React, {useState, useEffect} from 'react';
 import {useTranslation} from 'react-i18next';
+import {useBranding} from '@/hooks/useBranding';
 import {
     Settings as SettingsIcon,
     Database,
@@ -282,6 +283,7 @@ const tabs = [
 ];
 
 const Settings: React.FC = () => {
+    const b = useBranding();
     const formatBytes = (n: number): string => {
         if (!n || n <= 0) return '0 B';
         const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -1073,7 +1075,7 @@ const Settings: React.FC = () => {
                                                             className="font-mono"
                                                             value={storageEffective?.effective.s3.bucket || formData.s3_bucket}
                                                             disabled
-                                                            placeholder="origstudio-assets-production"
+                                                            placeholder="assets-production"
                                                         />
                                                     </div>
                                                     <div className="flex flex-col gap-1.5">
@@ -1475,7 +1477,7 @@ const Settings: React.FC = () => {
                                                     type="text"
                                                     value={formData.smtp_host}
                                                     onChange={(e) => handleInputChange('smtp_host', e.target.value)}
-                                                    placeholder="smtp.origstudio.io"
+                                                    placeholder="smtp.example.com"
                                                 />
                                             </div>
                                             <div className="flex flex-col gap-1.5">
@@ -1978,7 +1980,7 @@ const Settings: React.FC = () => {
                                         <div className="grid grid-cols-1 md:grid-cols-3">
                                             <div className="p-6 border-r border-border space-y-4">
                                                 <div className="flex justify-between">
-                                                    <span className="text-xs text-muted-foreground">OrigStudio Core</span>
+                                                    <span className="text-xs text-muted-foreground">{b.siteName}</span>
                                                     <span className="font-mono text-xs text-foreground">{systemInfo.version || 'v2.4.1-enterprise'}</span>
                                                 </div>
                                                 <div className="flex justify-between">

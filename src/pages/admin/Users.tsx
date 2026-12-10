@@ -570,7 +570,7 @@ export default function UsersPage() {
             <div className="space-y-1">
               <Label>{t('admin.email') || 'Email Address'}</Label>
               <Input
-                placeholder="jane@origstudio.com"
+                placeholder="jane@example.com"
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({...formData, email: e.target.value})}

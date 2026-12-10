@@ -61,7 +61,7 @@ const DocHeader: React.FC<DocHeaderProps> = ({ onToggleSidebar, darkMode, onTogg
         <Link to="/" className="flex items-center gap-2 shrink-0">
           <img src="/logo.svg" alt="" className="h-7 w-7" />
           <span className="text-base font-bold hidden sm:inline">
-            {site.site_name || 'OrigStudio'}
+            {site.site_name}
           </span>
         </Link>
 

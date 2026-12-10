@@ -19,7 +19,7 @@ const HeroSection: React.FC = () => {
       <Card className="border-none shadow-none bg-transparent">
         <CardContent className="text-center p-0">
           <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">
-            {site.site_name || 'OrigStudio'}
+            {site.site_name}
           </h1>
           {site.site_description && (
             <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">

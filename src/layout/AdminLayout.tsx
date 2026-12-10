@@ -64,7 +64,7 @@ interface SidebarProps {
 const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: SidebarProps) {
     const {t} = useTranslation();
     const {data: moduleConfig} = useModuleConfig();
-    const siteName = moduleConfig?.site?.site_name || 'OrigStudio';
+    const siteName = moduleConfig?.site?.site_name || '';
     const siteLogo = getFullUrl(moduleConfig?.site?.site_logo_url) || '/logo.svg';
     const pathname = useRouterState({select: (s) => s.location.pathname});
     const featureFlags = useFeatureFlags();

@@ -19,7 +19,7 @@ export default defineConfig({
     plugins: [pluginReact()],
     html: {
         template: './index.html',
-        title: 'OrigStudio - Mock Mode',
+        title: 'Media Platform - Mock',
     },
     source: {
         entry: {

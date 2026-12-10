@@ -30,7 +30,7 @@ export default defineConfig({
     plugins: [pluginReact()],
     html: {
         template: './index.html',
-        title: 'OrigStudio - Shared Platform',
+        title: 'Media Platform',
     },
     source: {
         entry: {

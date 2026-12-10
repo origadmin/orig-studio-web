@@ -51,7 +51,7 @@
   <!-- 主标题 -->
   <text x="230" y="150" font-family="system-ui, -apple-system, sans-serif" 
         font-size="48" font-weight="800" fill="#fff">
-    ORIG-MEDIA
+    MEDIA PLATFORM
   </text>
   
   <!-- 副标题 -->
@@ -87,10 +87,10 @@
     
     <!-- 终端内容 -->
     <text x="14" y="42" font-family="monospace" font-size="13" fill="#22c55e">$</text>
-    <text x="28" y="42" font-family="monospace" font-size="13" fill="#fff">git clone github.com/origadmin/orig-media</text>
+    <text x="28" y="42" font-family="monospace" font-size="13" fill="#fff">git clone https://example.com/your-media</text>
     
     <text x="14" y="68" font-family="monospace" font-size="13" fill="#22c55e">$</text>
-    <text x="28" y="68" font-family="monospace" font-size="13" fill="#fff">cd orig-media</text>
+    <text x="28" y="68" font-family="monospace" font-size="13" fill="#fff">cd your-media</text>
     
     <text x="14" y="94" font-family="monospace" font-size="13" fill="#6b7280"># Configure environment</text>
     <text x="14" y="120" font-family="monospace" font-size="13" fill="#22c55e">$</text>

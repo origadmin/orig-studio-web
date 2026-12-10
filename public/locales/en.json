@@ -567,9 +567,9 @@
     "noMatch": "No matching members found"
   },
   "about": {
-    "title": "About OrigStudio",
-    "whatIs": "What is OrigStudio?",
-    "description": "OrigStudio is an open-source video content management system built with Go + React. It provides complete features for video uploading, transcoding, management, and playback, suitable for individuals, teams, and enterprises.",
+    "title": "About {{siteName}}",
+    "whatIs": "What is {{siteName}}?",
+    "description": "{{siteName}} is a media content management platform.",
     "goReact": "Go + React",
     "modernStack": "Modern Stack",
     "openSource": "Open Source & Free",
@@ -929,7 +929,7 @@
     "settings": "System Settings",
     "exitAdmin": "Back to Home",
     "myAccount": "My Account",
-    "welcomeAdmin": "OrigStudio Admin",
+    "welcomeAdmin": "{{siteName}} Admin",
     "search": "Search...",
     "view": "View",
     "edit": "Edit",

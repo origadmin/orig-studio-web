@@ -20,7 +20,7 @@ import {
 import { profileApi, userApi } from '@/lib/api/user';
 import { Camera, Loader2 } from 'lucide-react';
 
-const ORIGSTUDIO_URL = 'origstudio.com/@';
+const PROFILE_URL_PREFIX = '';
 
 const OUTPUT_SIZE = 400;
 
@@ -331,7 +331,7 @@ export default function ProfilePage() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2 p-3 rounded-md bg-muted text-sm">
-              <span className="text-muted-foreground">{ORIGSTUDIO_URL}</span>
+              <span className="text-muted-foreground">{PROFILE_URL_PREFIX}</span>
               <span className="font-medium">{user.username}</span>
             </div>
           </CardContent>

@@ -4,6 +4,7 @@ import {useNavigate, Link} from "@tanstack/react-router";
 import {useTranslation} from 'react-i18next';
 import {api, setAuth} from "@/lib/request";
 import {useAuth} from "@/hooks/useAuth";
+import {useBranding} from "@/hooks/useBranding";
 import {resolveUserRoles} from "@/lib/role-utils";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
@@ -35,6 +36,7 @@ export default function SignUpPage() {
     const navigate = useNavigate();
     const {login} = useAuth();
     const {t} = useTranslation();
+    const b = useBranding();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -75,13 +77,13 @@ export default function SignUpPage() {
             <div
                 className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 flex-col justify-between p-12">
                 <div className="flex items-center gap-2 text-white">
-                    <img src="/logo.svg" alt="OrigStudio" className="h-8 w-8" />
-                    <span className="text-2xl font-bold">OrigStudio</span>
+                    <img src={b.siteLogoUrl || "/logo.svg"} alt={b.siteName} className="h-8 w-8"/>
+                    <span className="text-2xl font-bold">{b.siteName}</span>
                 </div>
                 <blockquote className="text-white/90 text-xl italic">
-                    "Join us and start managing your content and media with ease."
+                    {b.siteTagline ? `"${b.siteTagline}"` : ''}
                 </blockquote>
-                <div className="text-white/40 text-sm">© 2026 OrigStudio. All rights reserved.</div>
+                <div className="text-white/40 text-sm">{b.siteCopyright ? `© ${b.year} ${b.siteCopyright}` : ''}</div>
             </div>
 
             {/* 右侧表单 */}

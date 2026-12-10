@@ -1,4 +1,5 @@
 import React, {useState, useEffect, useMemo} from 'react';
+import {useBranding} from '@/hooks/useBranding';
 import {
     Bell,
     Send,
@@ -58,6 +59,7 @@ const ROLE_OPTIONS: RoleOption[] = [
 
 const AdminNotifications: React.FC = () => {
     const {t} = useTranslation();
+    const b = useBranding();
     const {refresh: refreshBell} = useNotificationState();
 
     const channelLabels: Record<ChannelKey, { label: string; desc: string; icon: React.ReactNode }> = {
@@ -762,7 +764,7 @@ const AdminNotifications: React.FC = () => {
                                                         <div className="w-5 h-5 bg-indigo-600 rounded flex items-center justify-center">
                                                             <Bell className="text-white w-3 h-3"/>
                                                         </div>
-                                                        <span className="text-white font-semibold text-[11px] flex-1">OrigStudio Console</span>
+                                                        <span className="text-white font-semibold text-[11px] flex-1">{b.siteName}</span>
                                                         <span className="text-white/40 text-[10px]">now</span>
                                                     </div>
                                                     <h4 className="text-white font-bold text-sm">

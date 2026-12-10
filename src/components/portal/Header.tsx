@@ -180,9 +180,9 @@ const Header: React.FC<HeaderProps> = ({onToggleSidebar, onOpenMobileSidebar, si
                 </button>
 
                 <Link to="/" className="flex items-center gap-2 shrink-0">
-                    <img src={getFullUrl(site?.site_logo_url) || '/logo.svg'} alt={site?.site_name || 'OrigStudio'} className="h-9 w-9 object-contain" />
+                    <img src={getFullUrl(site?.site_logo_url) || '/logo.svg'} alt={site?.site_name || ''} className="h-9 w-9 object-contain" />
                     <span className="text-lg font-bold text-foreground hidden sm:inline">
-                        {site?.site_name || 'OrigStudio'}
+                        {site?.site_name}
                     </span>
                 </Link>
 

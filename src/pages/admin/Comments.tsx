@@ -6,6 +6,7 @@
  * structure follows the comments_moderation_unified_nav prototype 1:1.
  */
 import { Spinner } from '@/components/ui/spinner';
+import Footer from '@/components/portal/Footer';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {Link} from '@tanstack/react-router';
@@ -667,75 +668,7 @@ const Comments: React.FC = () => {
         )}
       </Card>
 
-      {/* Footer (System Standard) */}
-      <footer className="mt-12 py-8 border-t border-border">
-        <div className="grid grid-cols-4 gap-8">
-          <div>
-            <h4 className="text-sm font-bold text-foreground mb-4">OrigStudio</h4>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Advanced media management and moderation ecosystem for enterprise-level content creators.
-            </p>
-          </div>
-          <div>
-            <h4 className="text-xs font-bold text-indigo-600 uppercase tracking-widest mb-4">
-              System
-            </h4>
-            <ul className="space-y-2 text-xs text-muted-foreground">
-              <li>
-                <a className="hover:text-indigo-600" href="#">
-                  API Documentation
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-indigo-600" href="#">
-                  Sitemap
-                </a>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-xs font-bold text-indigo-600 uppercase tracking-widest mb-4">
-              Support
-            </h4>
-            <ul className="space-y-2 text-xs text-muted-foreground">
-              <li>
-                <a className="hover:text-indigo-600" href="#">
-                  Help Center
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-indigo-600" href="#">
-                  Contact Admin
-                </a>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-xs font-bold text-indigo-600 uppercase tracking-widest mb-4">
-              Legal
-            </h4>
-            <ul className="space-y-2 text-xs text-muted-foreground">
-              <li>
-                <a className="hover:text-indigo-600" href="#">
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a className="hover:text-indigo-600" href="#">
-                  Terms of Service
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div className="mt-12 pt-6 border-t border-border flex justify-between items-center text-[10px] text-muted-foreground font-mono">
-          <p>© 2024 OrigStudio Media. All rights reserved.</p>
-          <div className="flex gap-4">
-            <span>STATUS: OPERATIONAL</span>
-            <span>v2.4.1-STABLE</span>
-          </div>
-        </div>
-      </footer>
+      <div className="mt-12 border-t border-border"><Footer /></div>
 
       {/* Report dialog */}
       <ReportDialog

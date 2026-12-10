@@ -1,48 +1,44 @@
 import React from 'react';
 import {Link} from '@tanstack/react-router';
-import {Globe, Heart, Mail, Video, MessageCircle} from 'lucide-react';
-import {useAuth} from '@/hooks/useAuth';
+import {Globe, Mail, Video, MessageCircle} from 'lucide-react';
+import {useBranding} from '@/hooks/useBranding';
+
+const SOCIAL_ICONS: Record<string, React.ReactNode> = {
+    globe: <Globe size={16}/>,
+    mail: <Mail size={16}/>,
+    video: <Video size={16}/>,
+    message: <MessageCircle size={16}/>,
+};
 
 const Footer = () => {
-    const {user: currentUser} = useAuth();
+    const b = useBranding();
     return (
         <footer className="border-t border-border py-8">
             <div className="mx-auto max-w-[1440px] px-4 md:px-6">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-6">
                     <div className="space-y-3">
                         <Link to="/" className="flex items-center space-x-2">
-                            <img src="/logo.svg" alt="OrigStudio" className="h-7 w-7" />
-                            <span className="text-base font-bold text-foreground tracking-tight">OrigStudio</span>
+                            <img src={b.siteLogoUrl || '/logo.svg'} alt={b.siteName} className="h-7 w-7"/>
+                            <span className="text-base font-bold text-foreground tracking-tight">{b.siteName}</span>
                         </Link>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                            Next-generation video platform powered by Go microservices.
-                        </p>
-                        <div className="flex items-center space-x-3">
-                            <SocialIcon icon={<Globe size={16}/>}/>
-                            <SocialIcon icon={<Mail size={16}/>}/>
-                            <SocialIcon icon={<Video size={16}/>}/>
-                            <SocialIcon icon={<MessageCircle size={16}/>}/>
-                        </div>
+                        {b.siteTagline && (
+                            <p className="text-xs text-muted-foreground leading-relaxed">{b.siteTagline}</p>
+                        )}
+                        {b.footerSocial.length > 0 && (
+                            <div className="flex items-center space-x-3">
+                                {b.footerSocial.map((s, i) => (
+                                    <a key={i} href={s.url} target="_blank" rel="noreferrer" title={s.label}
+                                       className="w-8 h-8 bg-card border border-border rounded-lg flex items-center justify-center text-muted-foreground hover:text-info hover:border-primary/30 hover:bg-primary/5 transition-all shadow-sm">
+                                        {SOCIAL_ICONS[s.icon] ?? <Globe size={16}/>}
+                                    </a>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
-                    <FooterSection title="Platform" links={[
-                        {label: 'Explore', to: '/'},
-                        {label: 'Trending', to: '/trending'},
-                        {label: 'Browse', to: '/browse'},
-                        {label: 'Channels', to: '/c/1'},
-                    ]}/>
-
-                    <FooterSection title="Create" links={[
-                        {label: 'Upload Video', to: '/me/videos'},
-                        {label: 'Start Streaming', to: '/live'},
-                    ]}/>
-
-                    <FooterSection title="Account" links={[
-                        {label: 'My Profile', to: '/u/$id', params: {id: currentUser?.slug || currentUser?.username || '1'}},
-                        {label: 'My Favorites', to: '/me/favorites'},
-                        {label: 'Notifications', to: '/notifications'},
-                        {label: 'Sign In', to: '/auth/signin'},
-                    ]}/>
+                    {b.footerGroups.map((g, i) => (
+                        <FooterSection key={i} title={g.title} links={g.links}/>
+                    ))}
                 </div>
 
                 <div
@@ -52,10 +48,9 @@ const Footer = () => {
                         <Link to="/terms" className="hover:text-info transition-colors">Terms of Service</Link>
                         <Link to="/cookies" className="hover:text-info transition-colors">Cookie Policy</Link>
                     </div>
-                    <p className="flex items-center gap-1.5">
-                        Made with <Heart size={10} className="text-destructive fill-destructive"/> by
-                        <span className="text-foreground">OrigAdmin Team</span> © 2024
-                    </p>
+                    {b.siteCopyright && (
+                        <p>© {b.year} {b.siteCopyright}</p>
+                    )}
                 </div>
             </div>
         </footer>
@@ -64,28 +59,27 @@ const Footer = () => {
 
 const FooterSection = ({title, links}: {
     title: string;
-    links: { label: string; to: string; search?: Record<string, any>; params?: Record<string, any> }[]
+    links: { label: string; url: string }[]
 }) => (
     <div className="space-y-2">
         <h4 className="text-xs font-bold text-foreground uppercase tracking-widest">{title}</h4>
         <ul className="space-y-1.5">
             {links.map((link) => (
                 <li key={link.label}>
-                    <Link to={link.to} search={link.search} params={link.params}
-                          className="text-xs text-muted-foreground font-medium hover:text-info transition-all hover:translate-x-0.5 inline-block">
-                        {link.label}
-                    </Link>
+                    {/^https?:\/\//.test(link.url) ? (
+                        <a href={link.url} target="_blank" rel="noreferrer"
+                           className="text-xs text-muted-foreground font-medium hover:text-info transition-all inline-block">
+                            {link.label}
+                        </a>
+                    ) : (
+                        <Link to={link.url} className="text-xs text-muted-foreground font-medium hover:text-info transition-all hover:translate-x-0.5 inline-block">
+                            {link.label}
+                        </Link>
+                    )}
                 </li>
             ))}
         </ul>
     </div>
-);
-
-const SocialIcon = ({icon}: any) => (
-    <button
-        className="w-8 h-8 bg-card border border-border rounded-lg flex items-center justify-center text-muted-foreground hover:text-info hover:border-primary/30 hover:bg-primary/5 transition-all shadow-sm">
-        {icon}
-    </button>
 );
 
 export default Footer;

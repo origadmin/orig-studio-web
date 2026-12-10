@@ -131,7 +131,7 @@ function genChannel(i: number) {
  * Mock-only — never reached in real builds (__MOCK_MODE__ is build-time false).
  */
 function genMyChannel(i: number) {
-    const names = ['OrigStudio Picks', 'Tech Talks', 'Indie Cinema', 'World Music', 'Cooking Lab', 'Daily Vlogs'];
+    const names = ['Featured', 'Tech Talks', 'Indie Cinema', 'World Music', 'Cooking Lab', 'Daily Vlogs'];
     const statuses = ['CHANNEL_STATUS_ACTIVE', 'CHANNEL_STATUS_ACTIVE', 'CHANNEL_STATUS_PENDING', 'CHANNEL_STATUS_SUSPENDED'];
     const status = statuses[i % statuses.length];
     const banners = [
@@ -189,8 +189,8 @@ function genLiveRoom(i: number) {
         status: pick(statuses),
         max_viewers: randInt(100, 10000),
         current_viewers: randInt(0, 5000),
-        rtmp_url: `rtmp://live.origstudio.example.com/live/${uid().slice(0, 8)}`,
-        hls_url: `https://cdn.origstudio.example.com/live/${uid().slice(0, 8)}/index.m3u8`,
+        rtmp_url: `rtmp://live.example.com/live/${uid().slice(0, 8)}`,
+        hls_url: `https://cdn.example.com/live/${uid().slice(0, 8)}/index.m3u8`,
         thumbnail_url: '',
         is_active: Math.random() > 0.3,
         created_at: randDate(30),
@@ -361,11 +361,11 @@ const mockRoutes: [RegExp, MockHandler][] = [
         ],
         featured_users: [],
         site: {
-            name: 'OrigStudio',
+            name: '',
             default_lang: 'en',
             // ModulePortalConfig site fields
-            site_name: 'OrigStudio',
-            site_description: 'Enterprise Content Platform',
+            site_name: '',
+            site_description: '',
             allow_registration: true,
             allow_upload: true,
         },
@@ -514,8 +514,8 @@ const mockRoutes: [RegExp, MockHandler][] = [
 
     // Settings
     [/\/admin\/settings$/, () => ({
-        site_name: 'OrigStudio', site_description: 'Enterprise Content Platform',
-        site_url: 'https://origstudio.example.com', contact_email: 'admin@origstudio.example.com',
+        site_name: '', site_description: '',
+        site_url: '', contact_email: '',
         default_language: 'en', maintenance_mode: false, registration_enabled: true,
         max_upload_size: '500', storage_driver: 's3',
     })],

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist.bak.*/
+dist_bak_*/
 .auth/
 *.local
 .env
