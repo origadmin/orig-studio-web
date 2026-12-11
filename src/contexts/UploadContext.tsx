@@ -187,7 +187,11 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         setTasks(prev => prev.filter(t => t.status !== 'success' && t.status !== 'aborted' && t.status !== 'error'));
     }, []);
 
-    const activeCount = tasks.filter(t => ['waiting', 'initiating', 'uploading', 'completing', 'paused'].includes(t.status)).length;
+    // BUG-459: include failed tasks in the badge count. An upload that fails
+    // must stay visible in the progress center instead of silently vanishing
+    // the moment it enters the error state — otherwise the user only sees a
+    // red "上传失败" in the dialog and no way to inspect/retry after closing it.
+    const activeCount = tasks.filter(t => ['waiting', 'initiating', 'uploading', 'completing', 'paused', 'error'].includes(t.status)).length;
 
     const value = useMemo<UploadContextValue>(() => ({
         tasks,
