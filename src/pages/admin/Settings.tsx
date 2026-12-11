@@ -240,7 +240,7 @@ const defaultFormData: FormData = {
     transcode_method: 'ffmpeg',
     allowed_video_formats: 'mp4, webm, mkv, avi, mov',
     allowed_image_formats: 'jpg, png, gif, webp',
-    max_video_duration: '120',
+    max_video_duration: '7200',
     sprite_frame_interval: '10',
     sprite_columns: '10',
     sprite_frame_width: '120',
