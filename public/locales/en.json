@@ -2382,7 +2382,8 @@
       "videosModule": "Videos Module",
       "videosModuleDesc": "Enable video upload and playback.",
       "musicModule": "Music Module",
-      "musicModuleDesc": "Enable music streaming."
+      "musicModuleDesc": "Enable music streaming.",
+      "purpose": "Module toggles control backend API access: disabling one blocks its article / video / music APIs."
     },
     "features": {
       "coreAlwaysEnabled": "Core Features (Always Enabled)",
@@ -2425,7 +2426,8 @@
       "promotion": "Promotion",
       "promotionDesc": "Enable marketing promotions.",
       "ads": "Ads",
-      "adsDesc": "Enable ad placements."
+      "adsDesc": "Enable ad placements.",
+      "purpose": "Feature toggles control admin menu visibility: disabling one hides its menu item from admin navigation."
     },
     "tabs": {
       "general": "General",

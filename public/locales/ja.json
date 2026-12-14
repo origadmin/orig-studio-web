@@ -1895,7 +1895,8 @@
       "videosModule": "動画モジュール",
       "videosModuleDesc": "動画のアップロードと再生を有効にします。",
       "musicModule": "音楽モジュール",
-      "musicModuleDesc": "音楽ストリーミングを有効にします。"
+      "musicModuleDesc": "音楽ストリーミングを有効にします。",
+      "purpose": "モジュールの切り替えはバックエンド API アクセスを制御します。無効にすると記事 / 動画 / 音楽 API がブロックされます。"
     },
     "features": {
       "coreAlwaysEnabled": "コア機能（常時有効）",
@@ -1938,7 +1939,8 @@
       "promotion": "プロモーション",
       "promotionDesc": "マーケティングプロモーションを有効にします。",
       "ads": "広告",
-      "adsDesc": "広告配信を有効にします。"
+      "adsDesc": "広告配信を有効にします。",
+      "purpose": "機能の切り替えは管理メニューの表示を制御します。無効にすると該当機能のメニュー項目がナビゲーションから非表示になります。"
     },
     "tabs": {
       "general": "一般",

@@ -2438,7 +2438,8 @@
       "videosModule": "视频模块",
       "videosModuleDesc": "启用视频上传与播放。",
       "musicModule": "音乐模块",
-      "musicModuleDesc": "启用音乐流媒体。"
+      "musicModuleDesc": "启用音乐流媒体。",
+      "purpose": "模块开关控制后端接口访问：关闭后，对应模块的文章 / 视频 / 音乐 API 将被拦截。"
     },
     "features": {
       "coreAlwaysEnabled": "核心功能（始终启用）",
@@ -2481,7 +2482,8 @@
       "promotion": "推广",
       "promotionDesc": "启用营销推广功能。",
       "ads": "广告",
-      "adsDesc": "启用广告投放。"
+      "adsDesc": "启用广告投放。",
+      "purpose": "功能开关控制后台菜单显示：关闭后，对应功能的菜单项将从后台导航中隐藏。"
     },
     "tabs": {
       "general": "通用",

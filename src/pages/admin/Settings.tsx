@@ -634,6 +634,20 @@ const Settings: React.FC = () => {
                 module_articles: String(formData.module_articles),
                 module_videos: String(formData.module_videos),
                 module_music: String(formData.module_music),
+                // BUG-1371: feature_* must be in the save payload, otherwise the
+                // "features" tab toggles only mutate local formData and silently
+                // never persist (featureUC reads category=feature keys to drive menu).
+                feature_articles: String(formData.feature_articles),
+                feature_comments: String(formData.feature_comments),
+                feature_playlists: String(formData.feature_playlists),
+                feature_users: String(formData.feature_users),
+                feature_permissions: String(formData.feature_permissions),
+                feature_notifications: String(formData.feature_notifications),
+                feature_drm: String(formData.feature_drm),
+                feature_live_rooms: String(formData.feature_live_rooms),
+                feature_payment: String(formData.feature_payment),
+                feature_promotion: String(formData.feature_promotion),
+                feature_ads: String(formData.feature_ads),
                 homepage_layout: formData.homepage_layout,
             };
             await settingsApi.update({settings});
@@ -1737,6 +1751,10 @@ const Settings: React.FC = () => {
 
                     {/* ===== Tab: Modules ===== */}
                     <TabsContent value="modules">
+                        {/* BUG-1371: clarify responsibility vs the "features" tab. */}
+                        <div className="mb-6 p-4 rounded-lg bg-muted/50 border text-xs text-muted-foreground leading-relaxed">
+                            {t('settings.modules.purpose', '模块开关控制后端接口访问：关闭后，对应模块的文章 / 视频 / 音乐 API 将被拦截。')}
+                        </div>
                         <div className="grid grid-cols-12 gap-8">
                             {/* Left Column (4/12) */}
                             <div className="col-span-12 lg:col-span-4 space-y-4">
@@ -1862,6 +1880,10 @@ const Settings: React.FC = () => {
 
                     {/* ===== Tab: Features ===== */}
                     <TabsContent value="features">
+                        {/* BUG-1371: clarify responsibility vs the "modules" tab. */}
+                        <div className="mb-6 p-4 rounded-lg bg-muted/50 border text-xs text-muted-foreground leading-relaxed">
+                            {t('settings.features.purpose', '功能开关控制后台菜单显示：关闭后，对应功能的菜单项将从后台导航中隐藏。')}
+                        </div>
                         <div className="space-y-6">
                             {/* Core Features Info */}
                             <Card className="border-primary/20 bg-primary/5">
