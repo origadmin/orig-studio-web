@@ -1,7 +1,35 @@
-import React, {createContext, useContext, useState, useCallback, useRef, useMemo} from 'react';
+import React, {createContext, useContext, useState, useCallback, useRef, useMemo, useEffect} from 'react';
 import type {UploadTask, UploadStatus, UploadCallbacks} from '@/lib/upload';
 import {startMultipartUpload, cancelUpload} from '@/lib/upload';
 import {useQueryClient} from '@tanstack/react-query';
+
+// I10 (UPLOAD_PIPELINE_CONSISTENCY_CONTRACT §7.2): persist task metadata+status
+// so a refresh never silently drops the progress center's history. File objects
+// are not serializable — an interrupted non-terminal task is restored as paused
+// with an explicit hint; byte-level resume across a full page reload is not
+// promised (session-scoped resume via listParts still works without reload).
+const STORAGE_KEY = 'origstudio_uploads_v1';
+const TERMINAL_STATUSES: UploadStatus[] = ['success', 'error', 'aborted'];
+
+function loadPersistedTasks(): GlobalUploadTask[] {
+    try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return (parsed as GlobalUploadTask[]).map((t) => {
+            if (TERMINAL_STATUSES.includes(t.status)) return t;
+            return {
+                ...t,
+                status: 'paused' as UploadStatus,
+                speed: undefined,
+                error: t.error || '页面刷新后上传已中断，请移除后重新选择文件续传',
+            };
+        });
+    } catch {
+        return [];
+    }
+}
 
 export interface GlobalUploadTask extends Omit<UploadTask, 'file'> {
     file: {
@@ -48,7 +76,7 @@ export const useUploadState = () => useContext(UploadContext);
 
 export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({children}) => {
     const queryClient = useQueryClient();
-    const [tasks, setTasks] = useState<GlobalUploadTask[]>([]);
+    const [tasks, setTasks] = useState<GlobalUploadTask[]>(loadPersistedTasks);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const fileMapRef = useRef<Map<string, File>>(new Map());
     const activeUploadsRef = useRef<Map<string, UploadTask>>(new Map());
@@ -141,6 +169,11 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
                 updateTask(id, {status: 'success', progress: 100, completedAt: Date.now(), shortToken: media?.short_token});
                 activeUploadsRef.current.delete(id);
                 fileMapRef.current.delete(id);
+                // I11: resumed uploads must refresh the media list too. Previously
+                // only the first-upload onSuccess did this, so a resumed upload that
+                // completed left the media page stale.
+                queryClient.invalidateQueries({queryKey: ['media', 'list']});
+                queryClient.invalidateQueries({queryKey: ['channels', 'me']});
             },
             onError: (id, error) => {
                 updateTask(id, {status: 'error', error});
@@ -168,7 +201,7 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         startMultipartUpload(uploadTask, callbacks).catch((err) => {
             console.error('Resume upload failed:', err);
         });
-    }, [tasks, updateTask]);
+    }, [tasks, updateTask, queryClient]);
 
     const cancelTask = useCallback((taskId: string) => {
         cancelUpload(taskId);
@@ -186,6 +219,16 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
     const clearCompleted = useCallback(() => {
         setTasks(prev => prev.filter(t => t.status !== 'success' && t.status !== 'aborted' && t.status !== 'error'));
     }, []);
+
+    // I10: persist after every task-state change. GlobalUploadTask.file holds
+    // only serializable metadata (name/size/type), never the File object.
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        } catch {
+            // Storage disabled/quota: non-fatal, progress center still works in-memory.
+        }
+    }, [tasks]);
 
     // BUG-459: include failed tasks in the badge count. An upload that fails
     // must stay visible in the progress center instead of silently vanishing

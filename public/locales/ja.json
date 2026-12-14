@@ -91,7 +91,11 @@
     "video": "動画",
     "yes": "はい",
     "remove": "削除",
-    "confirm": "確認"
+    "confirm": "確認",
+    "backToHome": "ホームに戻る",
+    "draft": "下書き",
+    "published": "公開済み",
+    "publishedOn": "公開日"
   },
   "nav": {
     "home": "ホーム",
@@ -159,7 +163,8 @@
     "overview": "概要",
     "myWorkspace": "マイワークスペース",
     "collapse": "メニューを折りたたむ",
-    "expand": "メニューを展開"
+    "expand": "メニューを展開",
+    "menu": "メニュー"
   },
   "header": {
     "searchPlaceholder": "動画、タグ、ユーザーを検索..."
@@ -201,7 +206,8 @@
     "published": "公開済み",
     "featured": "注目",
     "views": "回視聴",
-    "back": "戻る"
+    "back": "戻る",
+    "goBack": "戻る"
   },
   "featured": {
     "title": "注目コンテンツ",
@@ -242,7 +248,8 @@
     "clearFilters": "フィルターをクリア",
     "allCategories": "すべてのカテゴリ",
     "results": "件の結果",
-    "enterQuery": "検索キーワードを入力..."
+    "enterQuery": "検索キーワードを入力...",
+    "noResults": "「{query}」の検索結果はありません"
   },
   "watch": {
     "nextUp": "次の動画",
@@ -302,7 +309,10 @@
     "commentBlocked": "このコメントはブロックされています",
     "loadMore": "もっとコメントを読み込む",
     "loading": "読み込み中...",
-    "showMoreReplies": "さらに返信を表示"
+    "showMoreReplies": "さらに返信を表示",
+    "addedToPlaylist": "プレイリストに追加しました",
+    "downloadNotAvailable": "ダウンロードは利用できません",
+    "playlistCreated": "プレイリストを作成しました"
   },
   "report": {
     "reportVideo": "動画を報告",
@@ -534,7 +544,18 @@
     "noFavorites": "お気に入りはまだありません",
     "noDescription": "説明はありません",
     "noInfo": "追加情報はありません",
-    "subscribersCount": "人の登録者"
+    "subscribersCount": "人の登録者",
+    "noArticlesDescOwner": "まだ記事を公開していません。",
+    "noArticlesDescVisitor": "このユーザーはまだ記事を公開していません。",
+    "noChannelsDescOwner": "まだチャンネルを作成していません。",
+    "noChannelsDescVisitor": "このユーザーはまだチャンネルを作成していません。",
+    "noFavoritesDescOwner": "まだお気に入りに追加していません。",
+    "noFavoritesDescVisitor": "このユーザーはまだお気に入りに追加していません。",
+    "noFollowersDescOwner": "まだフォロワーがいません。",
+    "noFollowersDescVisitor": "このユーザーにはまだフォロワーがいません。",
+    "noHistory": "視聴履歴はありません",
+    "noHistoryDescOwner": "まだ視聴履歴がありません。",
+    "noHistoryDescVisitor": "このユーザーにはまだ視聴履歴がありません。"
   },
   "tags": {
     "title": "タグ",
@@ -1469,7 +1490,36 @@
     "uploadFileInstead": "ローカルからアップロード",
     "orEnterVideoUrl": "または動画 URL を入力",
     "uploadSizeVideo": "MP4, WEBM, MOV · 最大 100MB",
-    "uploadSizeImage": "PNG, JPG, WEBP · 最大 10MB"
+    "uploadSizeImage": "PNG, JPG, WEBP · 最大 10MB",
+    "activeStatus": "有効ステータス",
+    "addChild": "子カテゴリを追加",
+    "addChildCategory": "子カテゴリを追加",
+    "addChildCategoryDesc": "サブカテゴリを追加",
+    "allCategories": "すべてのカテゴリ",
+    "archive": "アーカイブ",
+    "avgReadTime": "平均読了時間",
+    "categoryName": "カテゴリ名",
+    "collapseAll": "すべて折りたたむ",
+    "contentDistributionUpdate": "コンテンツ分布の更新",
+    "createNewCategory": "新規カテゴリを作成",
+    "deleteCategoryConfirm": "このカテゴリを削除してもよろしいですか？この操作は取り消せません。",
+    "disable": "無効化",
+    "enable": "有効化",
+    "expandAll": "すべて展開",
+    "noCategoriesFound": "カテゴリが見つかりません",
+    "noComments": "コメントはありません",
+    "noParentTopLevel": "親なし（トップレベル）",
+    "parentCategory": "親カテゴリ",
+    "publishRate": "公開率",
+    "saveChanges": "変更を保存",
+    "stable": "安定",
+    "subCategories": "サブカテゴリ",
+    "systemPerformance": "システムパフォーマンス",
+    "technology": "テクノロジー",
+    "topLevelCategories": "トップレベルカテゴリ",
+    "totalArticles": "記事総数",
+    "visibleInNav": "ポータルナビゲーションに表示",
+    "workflow": "ワークフロー"
   },
   "settings": {
     "title": "システム設定",
@@ -2507,5 +2557,14 @@
   "prefShowActivity": "アクティビティを表示",
   "prefFollowersOnly": "フォロワーのみ",
   "prefSave": "保存",
-  "prefSaved": "保存しました"
+  "prefSaved": "保存しました",
+  "trending": {
+    "title": "トレンド",
+    "resultCount": "{{count}} 件のコンテンツ",
+    "noResults": "トレンドコンテンツはありません",
+    "sort": {
+      "hot": "人気",
+      "new": "最新"
+    }
+  }
 }

@@ -756,7 +756,7 @@ export default function MediaPage() {
                             {t('admin.uploadMediaFiles', '上传媒体文件')}
                         </DialogTitle>
                         <DialogDescription className="text-sm text-muted-foreground mt-1">
-                            {t('admin.uploadMediaFilesDesc', '支持视频、图片和音频文件，拖拽或点击选择文件上传。')}
+                            {t('admin.uploadMediaFilesDesc', '媒体库仅接受视频文件，拖拽或点击选择上传（图片/音频请到门户素材入口）。')}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="px-6 py-5">

@@ -162,13 +162,29 @@ export async function updateUploadMetadataApi(task: UploadTask): Promise<void> {
     }
 }
 
-// 完成分片上传
+// I12: backend complete returns a FLAT payload {media_id, state, encoding_status, ...}
+// (upload_handler.go:216/401), never a nested `media` object. The previous
+// declaration expected `media:{...}` so onSuccess always received undefined and
+// the progress center's view/edit entry never appeared. Parse the real shape.
+export interface CompleteUploadResponse {
+    media_id?: string;
+    short_token?: string;
+    state?: string;
+    encoding_status?: string;
+    url?: string;
+    thumbnail?: string;
+    title?: string;
+    type?: string;
+    size?: string;
+    mime_type?: string;
+}
+
 async function completeMultipartUpload(
     task: UploadTask,
     parts: PartInfo[],
     sha256?: string,
-): Promise<{ media?: {short_token?: string; id?: string} }> {
-    return api.post<{ media?: {short_token?: string; id?: string} }>(`/uploads/${task.uploadId}/complete`, {
+): Promise<CompleteUploadResponse> {
+    return api.post<CompleteUploadResponse>(`/uploads/${task.uploadId}/complete`, {
         upload_id: task.uploadId,
         parts: parts.sort((a, b) => a.part_number - b.part_number),
         sha256: sha256 || '',
@@ -343,7 +359,12 @@ export async function startMultipartUpload(
 
             task.completedAt = Date.now();
             callbacks.onStatusChange(task.id, 'success');
-            callbacks.onSuccess(task.id, result?.media);
+            // I12: map the flat response to the onSuccess media shape. Both
+            // media_id and short_token are returned by complete (upload_handler.go),
+            // so the progress center can deep-link by short_token (see UploadCenter).
+            callbacks.onSuccess(task.id, result?.media_id
+                ? {id: result.media_id, short_token: result.short_token}
+                : undefined);
         } else {
             throw new Error(`Upload incomplete: ${partsMap.size}/${totalChunks} parts finished`);
         }

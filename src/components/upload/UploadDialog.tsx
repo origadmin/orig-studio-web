@@ -2,6 +2,7 @@ import React, {useState, useCallback, useRef, useEffect} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useAuth} from '@/hooks/useAuth';
 import {useMyChannels} from '@/hooks/queries';
+import {CreateChannelDialog} from '@/components/channel/CreateChannelDialog';
 import {useUploadState} from '@/contexts/UploadContext';
 import {Button} from '@/components/ui/button';
 import {
@@ -19,19 +20,23 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {UploadCloud, X, FileVideo, Image as ImageIcon, Music, FileUp} from 'lucide-react';
+import {UploadCloud, X, FileVideo, FileUp, Plus} from 'lucide-react';
+import {useQueryClient} from '@tanstack/react-query';
 import {formatFileSize} from '@/lib/format';
 import {cn} from '@/lib/utils';
 
 const getFileIcon = (type: string) => {
     if (type.startsWith('video/')) return FileVideo;
-    if (type.startsWith('image/')) return ImageIcon;
-    if (type.startsWith('audio/')) return Music;
     return FileUp;
 };
 
-const ACCEPTED_TYPES = 'video/*,image/*,audio/*';
-const MAX_FILE_SIZE = 500 * 1024 * 1024;
+// CONSISTENCY P2: the media library only accepts video at complete time
+// (biz/upload.go sniffRealMediaType rejects non-video). Align the picker with
+// that contract instead of promising image/audio support that fails at the end.
+const ACCEPTED_TYPES = 'video/*';
+// Server-side source of truth is system_settings.max_upload_size_video (5GB).
+// This is an early client hint only; the backend re-validates on initiate.
+const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
 // BUG-105: sentinel for "upload without a channel" (distinct from '' = not yet
 // chosen, which gets auto-selected to the first channel when channels exist).
 const NONE_CHANNEL = '_none_';
@@ -39,11 +44,14 @@ const NONE_CHANNEL = '_none_';
 export const UploadDialog: React.FC = () => {
     const {t} = useTranslation();
     const {isAuthenticated} = useAuth();
+    const queryClient = useQueryClient();
     const {addTask, isDialogOpen, closeDialog, presetChannelId: presetChannelIdCtx} = useUploadState();
     const {data: channels, isLoading: channelsLoading} = useMyChannels(isDialogOpen && isAuthenticated);
     const [selectedChannelId, setSelectedChannelId] = useState<string>('');
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [isDragActive, setIsDragActive] = useState(false);
+    const [fileWarning, setFileWarning] = useState<string>('');
+    const [createChannelOpen, setCreateChannelOpen] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const channelList = Array.isArray(channels) ? channels : [];
@@ -54,9 +62,28 @@ export const UploadDialog: React.FC = () => {
     }, []);
 
     const handleFiles = useCallback((files: FileList | File[]) => {
-        const validFiles = Array.from(files).filter(file => file.size <= MAX_FILE_SIZE);
-        setSelectedFiles(prev => [...prev, ...validFiles]);
-    }, []);
+        const all = Array.from(files);
+        // CONSISTENCY P2: pre-validate type at selection time. The media library
+        // only accepts video at complete time; reject non-video and oversized
+        // files here so the user does not upload hundreds of MB only to fail.
+        const nonVideo = all.filter(file => !file.type.startsWith('video/'));
+        const tooLarge = all.filter(file => file.type.startsWith('video/') && file.size > MAX_FILE_SIZE);
+        const accepted = all.filter(file => file.type.startsWith('video/') && file.size <= MAX_FILE_SIZE);
+        if (accepted.length) {
+            setSelectedFiles(prev => [...prev, ...accepted]);
+            setFileWarning('');
+        }
+        if (nonVideo.length || tooLarge.length) {
+            const parts: string[] = [];
+            if (nonVideo.length) {
+                parts.push(t('upload.rejectNonVideo', '媒体库仅接受视频；图片/音频请到门户素材入口上传。'));
+            }
+            if (tooLarge.length) {
+                parts.push(t('upload.rejectTooLarge', '文件超过 5GB 上限，已跳过（以服务端配置为准）。'));
+            }
+            setFileWarning(parts.join(' '));
+        }
+    }, [t]);
 
     const removeFile = useCallback((index: number) => {
         setSelectedFiles(prev => prev.filter((_, i) => i !== index));
@@ -99,12 +126,14 @@ export const UploadDialog: React.FC = () => {
         });
 
         setSelectedFiles([]);
+        setFileWarning('');
         closeDialog();
     }, [selectedChannelId, selectedFiles, addTask, closeDialog]);
 
     const handleOpenChange = useCallback((newOpen: boolean) => {
         if (!newOpen) {
             setSelectedFiles([]);
+            setFileWarning('');
             closeDialog();
         }
     }, [closeDialog]);
@@ -126,6 +155,7 @@ export const UploadDialog: React.FC = () => {
         if (!isDialogOpen) {
             setSelectedFiles([]);
             setSelectedChannelId('');
+            setFileWarning('');
         }
     }, [isDialogOpen]);
 
@@ -142,9 +172,14 @@ export const UploadDialog: React.FC = () => {
                     </DialogHeader>
 
                     <div className="flex-1 overflow-y-auto space-y-4 py-2 px-6">
+                        {fileWarning && (
+                            <div className="rounded-lg bg-destructive/10 px-4 py-3 text-xs text-destructive">
+                                {fileWarning}
+                            </div>
+                        )}
                         {!hasChannels && !channelsLoading && (
                             <div className="rounded-lg bg-muted/60 px-4 py-3 text-xs text-muted-foreground">
-                                {t('upload.unassignedHint', '未选择频道，视频将标记为「未归类」——不会出现在订阅流，可在编辑时移动到频道。')}
+                                {t('upload.unassignedHint', '还没有频道。可点下方「创建频道」发布到频道；也可直接上传，视频将标记为「未归类」（编辑时可移动到频道）。')}
                             </div>
                         )}
                         <>
@@ -185,7 +220,7 @@ export const UploadDialog: React.FC = () => {
                                         {t('upload.dragOrClick', '点击选择或拖拽文件到此处')}
                                     </p>
                                     <p className="text-xs text-muted-foreground mt-1">
-                                        {t('upload.supportedFormats', '支持视频、图片、音频，最大 500MB')}
+                                        {t('upload.supportedFormats', '仅支持视频，最大 5GB，时长上限以服务端配置为准（当前 2 小时）')}
                                     </p>
                                 </div>
 
@@ -240,7 +275,15 @@ export const UploadDialog: React.FC = () => {
                                 </Select>
                             </div>
                         ) : (
-                            <div/>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setCreateChannelOpen(true)}
+                                disabled={channelsLoading}
+                            >
+                                <Plus className="w-4 h-4 mr-1"/>
+                                {t('upload.createChannel', '创建频道')}
+                            </Button>
                         )}
                         <div className="flex items-center gap-2">
                             <Button variant="outline" onClick={() => handleOpenChange(false)}>
@@ -258,6 +301,15 @@ export const UploadDialog: React.FC = () => {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <CreateChannelDialog
+                open={createChannelOpen}
+                onOpenChange={setCreateChannelOpen}
+                onSuccess={() => {
+                    // CONSISTENCY I3: single source of truth — invalidate so the
+                    // useMyChannels list refreshes and the new channel is selected.
+                    void queryClient.invalidateQueries({queryKey: ['channels', 'mine']});
+                }}
+            />
         </>
     );
 };
