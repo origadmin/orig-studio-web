@@ -1,6 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Link} from '@tanstack/react-router';
-import {ChevronLeft, ChevronRight, Eye, Clock, ExternalLink, Megaphone} from 'lucide-react';
+import {ChevronLeft, ChevronRight, Eye, Clock, ExternalLink, Megaphone, Play} from 'lucide-react';
 import {Badge} from '@/components/ui/badge';
 import {Skeleton} from '@/components/ui/skeleton';
 import {cn, getFullUrl} from '@/lib/utils';
@@ -30,7 +30,8 @@ export interface HeroBannerItem {
 
 export interface HeroBannerProps {
     items: HeroBannerItem[];
-    mode?: 'card' | 'wide' | 'auto';
+    /** 13-ADR: focus=全宽焦点图+信息层+竖版卡带（默认）；card/wide=堆叠轮播；auto=card */
+    mode?: 'focus' | 'card' | 'wide' | 'auto';
     autoPlayInterval?: number;
     className?: string;
     onItemClick?: (item: HeroBannerItem) => void;
@@ -169,8 +170,49 @@ const CSS = `
   height: 100%;
   background: linear-gradient(90deg, #6366f1, #8b5cf6);
 }
+/* 13-ADR: focus 焦点模式 */
+.hero-focus-root {
+  position: relative;
+  width: 100%;
+  height: clamp(260px, 34vw, 420px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0f172a;
+  user-select: none;
+}
+.hero-focus-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.9);
+  border: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+.hero-focus-root:hover .hero-focus-nav:not(:disabled) { opacity: 0.88; }
+.hero-focus-nav:not(:disabled):hover { opacity: 1; background: #fff; }
+.hero-focus-nav.prev { left: 12px; }
+.hero-focus-nav.next { right: 12px; }
+.hero-focus-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hero-focus-rail::-webkit-scrollbar { display: none; }
 @media (max-width: 767px) {
   .hero-banner-root { height: auto; border-radius: 16px; }
+  .hero-focus-root { height: auto; min-height: 300px; border-radius: 16px; }
 }
 `;
 
@@ -225,10 +267,11 @@ const HeroBanner: React.FC<HeroBannerProps> = ({
 
     useEffect(() => { injectCss(); }, []);
 
-    const resolvedMode = useMemo<'card' | 'wide'>(() => {
+    const resolvedMode = useMemo<'focus' | 'card' | 'wide'>(() => {
         if (mode === 'auto') return 'card';
         return mode;
     }, [mode]);
+    const isFocus = resolvedMode === 'focus';
 
     useEffect(() => {
         const check = () => setIsMobile(window.innerWidth < MOBILE_BP);
@@ -454,6 +497,26 @@ const HeroBanner: React.FC<HeroBannerProps> = ({
     const showControls = total > 1 && !isMobile;
     const showDots = total > 1 && !isMobile;
     const showProgress = total > 1 && !isMobile;
+
+    // 13-ADR: focus 焦点模式优先于单卡/移动分支（卡带由全部 items 构成，单卡也有卡带可切）
+    if (isFocus) {
+        return (
+            <FocusBanner
+                items={items}
+                current={current}
+                onSwitch={(idx) => { goTo(idx); clearTimers(); }}
+                onPrev={() => { goPrev(); clearTimers(); }}
+                onNext={() => { goNext(); clearTimers(); }}
+                autoPlayInterval={autoPlayInterval}
+                isPaused={isPaused}
+                setIsPaused={setIsPaused}
+                progress={progress}
+                onItemClick={onItemClick}
+                buildItemUrl={buildItemUrl}
+                className={className}
+            />
+        );
+    }
 
     if (isSingle) {
         return (
@@ -759,6 +822,193 @@ const MetaRow: React.FC<{item: HeroBannerItem; userAvatar?: string; mobile?: boo
         )}
     </div>
 );
+
+/**
+ * 13-ADR: focus 焦点模式
+ * 全宽剧照背景 + 左侧信息层 + 右下竖版卡带；卡带复用 items，点击切换焦点。
+ * 横竖图适配：img onLoad 读 naturalWidth/naturalHeight 写 data-orientation。
+ */
+interface FocusBannerProps {
+    items: HeroBannerItem[];
+    current: number;
+    onSwitch: (index: number) => void;
+    onPrev: () => void;
+    onNext: () => void;
+    autoPlayInterval: number;
+    isPaused: boolean;
+    setIsPaused: (v: boolean) => void;
+    progress: number;
+    onItemClick?: (item: HeroBannerItem) => void;
+    buildItemUrl: (item: HeroBannerItem) => any;
+    className?: string;
+}
+
+const detectOrientation = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    const orientation = img.naturalWidth > 0 && img.naturalHeight > 0 && img.naturalWidth < img.naturalHeight
+        ? 'portrait' : 'landscape';
+    img.setAttribute('data-orientation', orientation);
+};
+
+const FocusBanner: React.FC<FocusBannerProps> = ({
+    items, current, onSwitch, onPrev, onNext, autoPlayInterval,
+    isPaused, setIsPaused, progress, onItemClick, buildItemUrl, className,
+}) => {
+    const {t} = useTranslation();
+    const active = items[current];
+    const total = items.length;
+    const hasLink = !!(active.shortToken || active.url);
+    const Wrapper: any = hasLink ? Link : 'div';
+    const wrapperProps = hasLink ? buildItemUrl(active) : {};
+    const thumbUrl = active.thumbnail ? getImageUrl(active.thumbnail, 'cover') : '';
+    const railItems = items.slice(0, 8);
+
+    return (
+        <section
+            data-hero-mode="focus"
+            className={cn('hero-focus-root group', className)}
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            aria-roledescription="carousel"
+        >
+            {/* 背景层：焦点图 object-cover 铺满 */}
+            <div data-hero-focus-bg data-testid="focus-bg" className="absolute inset-0">
+                {thumbUrl ? (
+                    <img
+                        src={thumbUrl}
+                        alt={active.title}
+                        onLoad={detectOrientation}
+                        onError={(e) => handleImageError(e, 'cover')}
+                        className="h-full w-full object-cover"
+                        draggable={false}
+                    />
+                ) : (
+                    <div className="h-full w-full" style={{background: active.bgGradient || 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)'}}/>
+                )}
+            </div>
+            {/* 左侧渐变遮罩：透明→黑，保证文字可读 */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-black/10"/>
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"/>
+
+            {/* 焦点内容（左侧信息层） */}
+            <Wrapper
+                {...wrapperProps}
+                data-hero-focus-content
+                data-testid="focus-content"
+                className="absolute inset-y-0 left-0 z-10 flex w-full max-w-[68%] flex-col justify-center gap-3 p-6 md:p-10 text-white"
+                onClick={(e: React.MouseEvent) => {
+                    if (onItemClick) { e.preventDefault(); onItemClick(active); }
+                }}
+            >
+                {active.badge && (
+                    <Badge className="mb-1 w-fit border-0 bg-amber-400 text-xs font-semibold text-amber-950">
+                        {active.badge}
+                    </Badge>
+                )}
+                <h2 className="line-clamp-2 text-2xl font-bold leading-tight drop-shadow-lg md:text-3xl lg:text-4xl">
+                    {active.title}
+                </h2>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/85 md:text-sm">
+                    {typeof active.viewCount === 'number' && (
+                        <span className="flex items-center gap-1"><Eye size={13}/>{formatViews(active.viewCount)}</span>
+                    )}
+                    {active.duration != null && active.duration > 0 && (
+                        <Badge variant="secondary" className="border-0 bg-black/60 text-[10px] text-white">
+                            {formatDuration(active.duration)}
+                        </Badge>
+                    )}
+                    {active.createTime && (
+                        <span className="flex items-center gap-1"><Clock size={13}/>{formatDate(active.createTime)}</span>
+                    )}
+                </div>
+                {active.subtitle && (
+                    <p className="line-clamp-2 max-w-xl text-sm text-white/85 drop-shadow md:text-base">{active.subtitle}</p>
+                )}
+                {hasLink && (
+                    <span
+                        data-hero-focus-cta
+                        data-testid="focus-cta"
+                        className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-sm font-semibold text-amber-950 shadow-lg"
+                    >
+                        <Play size={16} fill="currentColor"/>
+                        {t('common.watchNow', '立即观看')}
+                    </span>
+                )}
+            </Wrapper>
+
+            {/* 右侧竖版卡带 */}
+            {total > 1 && (
+                <div className="absolute bottom-4 right-4 z-20 hidden max-w-[46%] md:block">
+                    <div data-hero-focus-rail data-testid="focus-rail" className="hero-focus-rail justify-end">
+                        {railItems.map((item, i) => {
+                            const isActive = i === current;
+                            const railThumb = item.thumbnail ? getImageUrl(item.thumbnail, 'cover') : '';
+                            return (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    data-hero-focus-card
+                                    data-testid={`focus-card-${i}`}
+                                    aria-current={isActive ? 'true' : undefined}
+                                    aria-label={`${i + 1}. ${item.title}`}
+                                    onClick={() => onSwitch(i)}
+                                    className={cn(
+                                        'relative aspect-[2/3] w-[clamp(56px,6vw,92px)] shrink-0 overflow-hidden rounded-md bg-slate-800 transition-all',
+                                        isActive ? 'ring-2 ring-white ring-offset-1 ring-offset-black/40' : 'opacity-80 hover:opacity-100',
+                                    )}
+                                >
+                                    {railThumb ? (
+                                        <img
+                                            src={railThumb}
+                                            alt={item.title}
+                                            onLoad={detectOrientation}
+                                            onError={(e) => handleImageError(e, 'cover')}
+                                            className="h-full w-full object-cover object-center"
+                                            draggable={false}
+                                            loading="lazy"
+                                        />
+                                    ) : (
+                                        <div className="h-full w-full" style={{background: item.bgGradient || 'linear-gradient(135deg,#0f172a,#1e3a8a)'}}/>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {/* 导航 */}
+            {total > 1 && (
+                <>
+                    <button type="button" className="hero-focus-nav prev" onClick={onPrev} aria-label={t('common.previous', 'Previous')}>
+                        <ChevronLeft size={20}/>
+                    </button>
+                    <button type="button" className="hero-focus-nav next" onClick={onNext} aria-label={t('common.next', 'Next')}>
+                        <ChevronRight size={20}/>
+                    </button>
+                    <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
+                        {items.map((_, i) => (
+                            <button
+                                key={i}
+                                type="button"
+                                data-hero-focus-dot
+                                className={cn('h-2 rounded-full transition-all', i === current ? 'w-6 bg-white' : 'w-2 bg-white/50')}
+                                onClick={() => onSwitch(i)}
+                                aria-label={`Go to slide ${i + 1}`}
+                                aria-current={i === current ? 'true' : undefined}
+                            />
+                        ))}
+                    </div>
+                    {!isPaused && total > 1 && (
+                        <div className="absolute bottom-0 left-0 z-20 h-[3px] bg-white/20" style={{width: '100%'}}>
+                            <div className="h-full bg-amber-400" style={{width: `${progress}%`}}/>
+                        </div>
+                    )}
+                </>
+            )}
+        </section>
+    );
+};
 
 export const HeroBannerSkeleton: React.FC<{mobile?: boolean; className?: string}> = ({mobile, className}) => (
     <div

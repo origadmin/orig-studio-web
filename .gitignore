@@ -171,3 +171,8 @@ tests/bugs/bug190-visual/
 AGENTS.md
 /test-results/
 test-results/
+
+# Backup / temporary rebuild artifacts (local only, NEVER commit)
+*.bak_*
+*.bak2_*
+/rsbuild.config.rebuild.ts

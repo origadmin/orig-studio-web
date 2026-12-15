@@ -357,7 +357,7 @@ type BannerFormData = {
 };
 
 type GlobalCarouselSettings = {
-    display_mode: 'wide' | 'narrow';
+    display_mode: 'focus' | 'wide' | 'narrow';
     auto_slide_interval: number;
 };
 
@@ -404,14 +404,16 @@ const BannersTab: React.FC = () => {
     const banners = React.useMemo(() => bannerData?.items || [], [bannerData]);
 
     const initialGlobal: GlobalCarouselSettings = React.useMemo(() => {
-        if (banners.length === 0) return {display_mode: 'wide', auto_slide_interval: 5};
+        // 13-ADR: focus 为默认展示方式；空列表或旧数据未配置时兜底 focus。
+        if (banners.length === 0) return {display_mode: 'focus', auto_slide_interval: 5};
         const first = banners.find(b => b.is_active) || banners[0];
         const rawInterval = first.auto_slide_interval;
         const intervalSec = (typeof rawInterval === 'number' && rawInterval >= 1000)
             ? Math.max(1, Math.round(rawInterval / 1000))
             : (typeof rawInterval === 'number' && rawInterval > 0 && rawInterval < 1000 ? rawInterval : 5);
+        const dm = first.display_mode;
         return {
-            display_mode: (first.display_mode as 'wide' | 'narrow') || 'wide',
+            display_mode: (dm === 'focus' || dm === 'wide' || dm === 'narrow') ? dm : 'focus',
             auto_slide_interval: intervalSec,
         };
     }, [banners]);
@@ -614,7 +616,7 @@ const BannersTab: React.FC = () => {
         setEditDialogOpen(true);
     };
 
-    const aspectClass = globalSettings.display_mode === 'narrow' ? 'h-40' : 'h-48';
+    const aspectClass = globalSettings.display_mode === 'narrow' ? 'h-40' : globalSettings.display_mode === 'wide' ? 'h-48' : 'h-56';
 
     // 方案 A 视频选择器：按关键字搜索媒体，选中即把该视频绑定到当前 banner 表单
     // （海报→image_url，跳转→primary_btn_url=/watch?v=<token>）。
@@ -963,8 +965,23 @@ const BannersTab: React.FC = () => {
                             <div className="inline-flex items-center p-1 bg-muted rounded-xl w-full">
                                 <button
                                     type="button"
+                                    onClick={() => updateGlobal({display_mode: 'focus'})}
+                                    className={`flex-1 px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${
+                                        globalSettings.display_mode === 'focus'
+                                            ? 'bg-background text-primary shadow-md'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    <div className="flex flex-col items-center gap-1.5">
+                                        <span className="w-9 h-4 rounded-md bg-gradient-to-r from-primary/50 to-primary/20 inline-block"/>
+                                        <span className="font-semibold">{t('admin.bannerDisplayModeFocus', '焦点型')}</span>
+                                        <span className="text-[10px] opacity-70">{t('admin.bannerDisplayModeFocusHint', '全宽+剧集卡带')}</span>
+                                    </div>
+                                </button>
+                                <button
+                                    type="button"
                                     onClick={() => updateGlobal({display_mode: 'wide'})}
-                                    className={`flex-1 px-4 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${
+                                    className={`flex-1 px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${
                                         globalSettings.display_mode === 'wide'
                                             ? 'bg-background text-primary shadow-md'
                                             : 'text-muted-foreground hover:text-foreground'
@@ -1064,8 +1081,13 @@ const BannersTab: React.FC = () => {
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2 flex-wrap">
-                                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-xs ${globalSettings.display_mode === 'wide' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
-                                        {globalSettings.display_mode === 'wide' ? (
+                                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold text-xs ${globalSettings.display_mode !== 'narrow' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                                        {globalSettings.display_mode === 'focus' ? (
+                                            <>
+                                                <span className="w-3.5 h-3 rounded-sm bg-current opacity-50"/>
+                                                {t('admin.bannerDisplayModeFocus', '焦点型')}
+                                            </>
+                                        ) : globalSettings.display_mode === 'wide' ? (
                                             <>
                                                 <span className="w-4 h-1.5 rounded-sm bg-current opacity-50"/>
                                                 21:9 {t('admin.bannerDisplayModeWide')}
@@ -1252,7 +1274,7 @@ const BannersTab: React.FC = () => {
                                                         : 'bg-primary/10 text-primary border-primary/20'
                                                 }`}
                                             >
-                                                {banner.display_mode === 'narrow' ? 'STD' : 'WIDE'}
+                                                {banner.display_mode === 'narrow' ? 'STD' : banner.display_mode === 'focus' ? 'FOCUS' : 'WIDE'}
                                             </Badge>
                                         </div>
                                     </div>

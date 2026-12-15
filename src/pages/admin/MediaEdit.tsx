@@ -1362,12 +1362,14 @@ export default function MediaEditPage() {
                                 <div className="mb-8">
                                     <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4">{t('mediaEdit.privacyLevel', 'Privacy Level')}</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                                        {/* BUG-238: PRIVACY_PAID=4 / PRIVACY_SUBSCRIBERS_ONLY=5 have no
+                                            business logic (no payment unlock / subscriber visibility).
+                                            Hide unsupported entries on both surfaces; normalizePrivacy
+                                            below still maps them so stored legacy values remain readable. */}
                                         {[
                                             {value: '1', labelKey: 'mediaEdit.privacyPublic', labelFb: 'Public', icon: 'public', descKey: 'mediaEdit.privacyPublicDesc', descFb: 'Visible to everyone'},
                                             {value: '2', labelKey: 'mediaEdit.privacyPrivate', labelFb: 'Private', icon: 'lock', descKey: 'mediaEdit.privacyPrivateDesc', descFb: 'Only you can view'},
                                             {value: '3', labelKey: 'mediaEdit.privacyUnlisted', labelFb: 'Unlisted', icon: 'visibility_off', descKey: 'mediaEdit.privacyUnlistedDesc', descFb: 'Anyone with the link can view'},
-                                            {value: '4', labelKey: 'mediaEdit.privacyPaid', labelFb: 'Paid', icon: 'paid', descKey: 'mediaEdit.privacyPaidDesc', descFb: 'Requires payment to unlock'},
-                                            {value: '5', labelKey: 'mediaEdit.privacySubscribers', labelFb: 'Subscribers Only', icon: 'subscribers', descKey: 'mediaEdit.privacySubscribersDesc', descFb: 'Only subscribers can view'},
                                         ].map(option => (
                                             <label key={option.value} className="cursor-pointer group relative">
                                                 <input type="radio" name="privacy" checked={String(form.privacy) === option.value}

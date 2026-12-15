@@ -14,7 +14,9 @@ i18n
     .use(LanguageDetector)
     .use(initReactI18next)
     .init({
-        fallbackLng: 'zh',
+        // 2026-12-08 用户裁定：zh 为显示标准，en 为回退标准，ja 后期补。
+        // ja 缺 key 时回退到 en（可读英文），不再回退中文或暴露裸 key。
+        fallbackLng: 'en',
         supportedLngs: ['zh', 'en', 'ja'],
         debug: false,
         interpolation: {

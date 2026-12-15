@@ -38,6 +38,11 @@ const VERIFIED_MANUAL_ROUTES: string[] = [
     '/me/medias/{}/thumbnail/upload',         // service.go srv.Handle (media proxy)
     '/users/{}/medias',                       // service.go srv.Handle (BUG-281 owner route)
     '/users/{}/channels',                     // service.go srv.Handle (BUG-309, gateway shortid resolver)
+    // BUG-369: reverse lookup is registered in media_service.proto:457 and
+    // verified live 200 with an admin token on 2026-12-05. It is missing from
+    // api.d.ts only because the generated types predate BUG-369; registering it
+    // here (rather than weakening the phantom baseline) keeps the ratchet real.
+    '/playlists/by-media/{}',
 ];
 
 // ---------------------------------------------------------------------------
@@ -45,6 +50,10 @@ const VERIFIED_MANUAL_ROUTES: string[] = [
 // Entries are `file:line:normalizedPath`. Ratchet down only — never add.
 // ---------------------------------------------------------------------------
 const PHANTOM_BASELINE: string[] = [
+    // BUG-390: forward-declared series model. Verified 404 live with admin
+    // token on 2026-12-05; series.ts catches it and returns null by design
+    // (see that file's STATUS header). Do NOT "fix" by adding to manual routes.
+    'src/lib/api/series.ts:77:/series/by-media/{}',
     // me/* profile endpoints — never registered anywhere
     'src/lib/api/user.ts:439:/me/profile',
     'src/lib/api/user.ts:441:/me/profile',
@@ -62,7 +71,8 @@ const PHANTOM_BASELINE: string[] = [
     'src/lib/api/ads.ts:80:/admin/ad-placements/{}/creatives',
     'src/lib/api/ads.ts:83:/admin/ad-placements/{}/creatives',
     'src/lib/api/ads.ts:86:/admin/ad-placements/{}/creatives/{}',
-    'src/lib/api/ads.ts:94:/ads/placement/{}',
+    // BUG-390: ads.ts:94 /ads/placement/{} retired — now GET /ads?placement=
+    // (media_service.proto:1343), verified live 200 on 2026-12-05.
     // channel handle resolve — FIXED as BUG-311 (query form per proto contract),
     // baseline entry retired per the ratchet rule.
     // DRM admin module — nothing registered

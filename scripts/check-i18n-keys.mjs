@@ -32,7 +32,10 @@ import {fileURLToPath} from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
 const BASELINE = path.join(ROOT, 'scripts', 'i18n-raw-key-baseline.txt');
-const LOCALES = ['zh', 'en', 'ja']; // zh is fallbackLng
+// 2026-12-08 用户裁定（i18n 契约 §1.4）：zh 显示标准、en 回退标准，ja 后期补。
+// 因此必需包 = zh + en；ja 缺失由 fallbackLng='en' 兜底（可读英文），不算裸 key。
+const LOCALES = ['zh', 'en', 'ja']; // 全部语言（用于 ja-only 缺失统计）
+const REQUIRED = ['zh', 'en'];      // 必须齐全的语言：缺任一即 FAIL/NOTE
 
 function walk(dir, out = []) {
     for (const e of fs.readdirSync(dir, {withFileTypes: true})) {
@@ -97,9 +100,14 @@ const bundles = Object.fromEntries(LOCALES.map((l) => [l, loadLocale(l)]));
 const baseline = loadBaseline();
 const raw = [];          // renders as the raw key
 const untranslated = []; // no entry, but a literal default makes it readable
+let jaOnly = 0; // 仅 ja 缺失（回退 en 可读），合规，只统计不阻断
 for (const [key, where] of [...used.entries()].sort()) {
-    const absent = LOCALES.filter((lng) => !hasKey(bundles[lng], key));
-    if (absent.length === 0) continue;
+    const absent = REQUIRED.filter((lng) => !hasKey(bundles[lng], key));
+    if (absent.length === 0) {
+        // zh+en 齐全；仅 ja 缺失由 fallbackLng='en' 兜底，合规
+        if (!hasKey(bundles.ja, key)) jaOnly++;
+        continue;
+    }
     const entry = {key, lng: absent, where: [...where].slice(0, 3)};
     (defaults.has(key) ? untranslated : raw).push(entry);
 }
@@ -120,6 +128,7 @@ if (stale.length) {
 }
 
 if (fresh.length === 0) {
+    console.log(`NOTE: ${jaOnly} keys are ja-only missing (fallback to en, per i18n contract §1.4).`);
     console.log(`OK: no new raw i18n keys (${total} keys checked, ${known.length} known-and-frozen).`);
     process.exit(0);
 }

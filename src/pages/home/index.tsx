@@ -283,10 +283,14 @@ const AdCardSection: React.FC<{placement: {name: string; ads: (Ad | AdCreative)[
         return items;
     }, [activeBanners, i18n.language]);
 
-    const heroMode = useMemo<'card' | 'wide'>(() => {
+    // 13-ADR: display_mode 三值映射；缺省（旧数据未配置）兜底 focus（后端默认展示方式）。
+    // focus=全宽焦点图+信息层+竖版卡带；wide/card=原堆叠轮播，保持旧数据兼容。
+    const heroMode = useMemo<'focus' | 'card' | 'wide'>(() => {
         const firstActive = activeBanners.find(b => b.display_mode);
         const dm = firstActive?.display_mode || activeBanners[0]?.display_mode;
-        return dm === 'wide' ? 'wide' : 'card';
+        if (dm === 'wide') return 'wide';
+        if (dm === 'narrow') return 'card';
+        return 'focus';
     }, [activeBanners]);
 
     const heroInterval = useMemo(() => {

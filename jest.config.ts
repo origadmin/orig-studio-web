@@ -12,7 +12,13 @@ const config: Config = {
     transform: {
         '^.+\\.tsx?$': ['ts-jest', {
             tsconfig: '<rootDir>/tsconfig.json',
-            useESM: false
+            useESM: false,
+            // BUG-392: replace import.meta.env.DEV/PROD with test-time
+            // constants before CJS lowering. rsbuild does the same at bundle
+            // time; jest had no equivalent and 96 tests died on a syntax error.
+            astTransformers: {
+                before: ['<rootDir>/tests/transformers/import-meta-env.ts'],
+            },
         }],
     },
     testMatch: [

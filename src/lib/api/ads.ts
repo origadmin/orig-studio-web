@@ -90,6 +90,9 @@ export const publicAdsApi = {
     listActivePlacements: () =>
         api.get<AdPlacementWithAds[]>('/ads/placements'),
 
+    // BUG-390: /ads/placement/{slug} was never registered (verified 404 with
+    // an admin token on 2026-12-05). media_service.proto:1343 binds the real
+    // endpoint to GET /api/v1/ads with a placement query parameter.
     listActiveAds: (slug: string) =>
-        api.get<Ad[]>(`/ads/placement/${encodeURIComponent(slug)}`),
+        api.get<Ad[]>(`/ads?placement=${encodeURIComponent(slug)}`),
 };

@@ -115,11 +115,17 @@ const ThumbnailSelectDialog: React.FC<ThumbnailSelectDialogProps> = ({
                 setCustomPreview(null);
             }
             setActiveTab('frames');
-        } else {
-            // Default to the whole sprite sheet (first item) as the selected
-            // preview when a sprite is available.
-            setSelectedIdx(0);
         }
+        // BUG-376: the dialog must NOT pre-select the whole sprite sheet.
+        // displayCues[0] is always spriteSheetCue (carries imageUrl) and
+        // index 1 is the first real video frame. Design anchor
+        // (thumbnail-selector-design.md §2 plan B) makes "pick a video frame"
+        // the default action: opening the dialog previews a frame, and the
+        // whole-sheet image is opt-in via an explicit click only.
+        // The old `setSelectedIdx(0)` made a bare "use cover" click write
+        // sprite.jpg into thumbnail — the root cause of sprite sheets
+        // showing as episode/list covers with no explicit user action.
+        if (open) setSelectedIdx(1);
     }, [open, customPreview, media.thumbnail]);
 
     const handleFrameSelect = useCallback((idx: number) => {

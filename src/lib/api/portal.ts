@@ -61,7 +61,7 @@ export interface Banner {
     type?: 'custom' | 'video' | 'hot_videos' | 'new_videos' | 'ad';
     count?: number;
     category_id?: string;
-    display_mode?: 'wide' | 'narrow';
+    display_mode?: 'focus' | 'wide' | 'narrow';
     create_time: string;
     update_time: string;
 }
@@ -95,7 +95,7 @@ export interface CreateBannerRequest {
     type?: string;
     count?: number;
     category_id?: string;
-    display_mode?: 'wide' | 'narrow';
+    display_mode?: 'focus' | 'wide' | 'narrow';
 }
 
 export interface UpdateBannerRequest {
@@ -124,7 +124,7 @@ export interface UpdateBannerRequest {
     type?: string;
     count?: number;
     category_id?: string;
-    display_mode?: 'wide' | 'narrow';
+    display_mode?: 'focus' | 'wide' | 'narrow';
 }
 
 export interface CustomPage {
@@ -367,6 +367,8 @@ export interface ModulePortalConfig {
         primary_url?: string;
         allowed_urls?: string[];
         site_logo_url?: string;
+        allow_registration: boolean;
+        allow_upload: boolean;
         site_favicon_url?: string;
         site_tagline?: string;
         site_copyright?: string;
@@ -377,8 +379,6 @@ export interface ModulePortalConfig {
         legal_terms_content?: string;
         legal_privacy_content?: string;
         legal_cookies_content?: string;
-        allow_registration: boolean;
-        allow_upload: boolean;
     };
     // 后台"分享平台"开关: platform key -> enabled。缺省视为全部启用。
     share?: Record<string, boolean>;

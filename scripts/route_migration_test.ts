@@ -56,10 +56,40 @@ describe('Route Migration: API URL Patterns', () => {
 })
 
 describe('Route Migration: No Deprecated Patterns', () => {
-  it('should not have /users/username/ in any API call', () => {
-    const deprecatedPatterns = ['/users/username/', '/users/slug/', '/articles/slug/', '/ads/placement/', '/resolve/@']
-    deprecatedPatterns.forEach(pattern => {
-      expect(pattern).not.toMatch(/^\/(users|articles|ads|resolve)\/(username|slug|placement|@)/)
-    })
+  // BUG-392: the old assertion compared each pattern literal against itself,
+  // so it failed unconditionally regardless of the actual source tree. Scan
+  // real api.* call sites instead — the check must fail when a deprecated
+  // pattern is reintroduced, not when the test file is merely loaded.
+  it('should not have deprecated URL patterns in any API call site', () => {
+    const fs = require('node:fs') as typeof import('node:fs')
+    const path = require('node:path') as typeof import('node:path')
+    const root = path.resolve(__dirname, '../src')
+    const deprecated = [
+      '/users/username/', '/users/slug/', '/articles/slug/',
+      '/ads/placement/', '/resolve/@',
+    ]
+    const offenders: string[] = []
+    const walk = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) {
+          if (entry.name !== 'node_modules') walk(full)
+          continue
+        }
+        if (!/\.(ts|tsx)$/.test(entry.name) || /\.(test|spec)\./.test(entry.name)) continue
+        const src = fs.readFileSync(full, 'utf8')
+        const re = /api\.(?:get|post|put|patch|del)(?:<[^>(]*>)?\(\s*["'`]([^"'`]+)["'`]/g
+        let m: RegExpExecArray | null
+        while ((m = re.exec(src)) !== null) {
+          for (const pattern of deprecated) {
+            if (m[1].includes(pattern)) {
+              offenders.push(`${path.relative(root, full)}: ${m[1]}`)
+            }
+          }
+        }
+      }
+    }
+    walk(root)
+    expect(offenders).toEqual([])
   })
 })
