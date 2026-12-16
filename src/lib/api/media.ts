@@ -463,9 +463,12 @@ export const encodingApi = {
         search?: string;
     }) => api.get<EncodingTaskListResponse>('/admin/encoding/tasks', params as Record<string, unknown>),
 
-    // 重试单个任务
-    retryTask: (taskId: string) => {
-        return api.post<{ message: string; task: any }>(`/admin/encoding/tasks/${taskId}/retry`);
+    // BUG-476: retry a single task. The backend contract is
+    // POST /api/v1/admin/medias/{id}/tasks/{task_id}/retry (media_service.proto:764)
+    // and requires BOTH the media id and the task id. The old single-arg path
+    // /admin/encoding/tasks/{taskId}/retry was never registered -> 404.
+    retryTask: (mediaId: string, taskId: string) => {
+        return api.post<{ message: string; task: any }>(`/admin/medias/${mediaId}/tasks/${taskId}/retry`);
     },
 
     // 重试所有失败任务

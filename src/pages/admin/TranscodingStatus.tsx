@@ -493,8 +493,16 @@ export default function TranscodingStatus() {
 
         for (const id of selectedRows) {
             setRetryingTaskId(id);
+            // BUG-476: the retry endpoint is scoped under the media, so resolve
+            // each task's media_id before calling. Skip rows with no resolvable
+            // media instead of firing a guaranteed-404 request.
+            const task = filteredTasks.find(t => String(t.id) === String(id));
+            if (!task?.media_id) {
+                console.error(`Retry task ${id}: media_id not found, skip`);
+                continue;
+            }
             try {
-                await encodingApi.retryTask(String(id));
+                await encodingApi.retryTask(task.media_id, String(id));
             } catch (err) {
                 console.error("Retry task failed:", err);
             }
@@ -506,8 +514,15 @@ export default function TranscodingStatus() {
 
     const handleRetryTask = async (taskId: string) => {
         setRetryingTaskId(taskId);
+        // BUG-476: retry needs the owning media id (proto RetryAdminMediaTask).
+        const task = filteredTasks.find(t => String(t.id) === String(taskId));
+        if (!task?.media_id) {
+            console.error(`Retry task ${taskId}: media_id not found, skip`);
+            setRetryingTaskId(null);
+            return;
+        }
         try {
-            await encodingApi.retryTask(taskId);
+            await encodingApi.retryTask(task.media_id, taskId);
             setFilteredData(prev => {
                 if (!prev) return prev;
                 const tasks = extractTasks(prev);

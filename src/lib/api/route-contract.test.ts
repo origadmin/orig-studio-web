@@ -82,11 +82,12 @@ const PHANTOM_BASELINE: string[] = [
     'src/lib/api/drm.ts:85:/admin/drm-policies/{}/keys',
     'src/lib/api/drm.ts:88:/admin/drm-keys/{}',
     'src/lib/api/drm.ts:91:/admin/drm-licenses',
-    // transcode task retry
-    'src/lib/api/media.ts:468:/admin/encoding/tasks/{}/retry',
-    // media integrity/repair admin actions
-    'src/lib/api/media.ts:978:/admin/medias/{}/integrity-check',
-    'src/lib/api/media.ts:984:/admin/medias/{}/repair',
+    // BUG-476: transcode task retry was here as a phantom (wrong path +
+    // single arg). Fixed to POST /admin/medias/{}/tasks/{}/retry (contract
+    // media_service.proto:764). Baseline entry retired per the ratchet rule.
+    // media integrity/repair admin actions (line numbers tracked after BUG-476 edit)
+    'src/lib/api/media.ts:923:/admin/medias/{}/integrity-check',
+    'src/lib/api/media.ts:929:/admin/medias/{}/repair',
     // notification delete-by-id
     'src/lib/api/notification.ts:105:/admin/notifications/{}',
     // promotion module — nothing registered
