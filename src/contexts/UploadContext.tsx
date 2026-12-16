@@ -80,9 +80,8 @@ interface UploadContextValue {
     tasks: GlobalUploadTask[];
     activeCount: number;
     isDialogOpen: boolean;
-    /** REDESIGN-B r5: preset channel (id or short_token) for the next openDialog. */
-    presetChannelId: string;
-    openDialog: (presetChannelId?: string) => void;
+    // DC-UPLOAD-CHANNEL-TIMING: no preset channel — upload is pure file intake.
+    openDialog: () => void;
     closeDialog: () => void;
     addTask: (file: File, metadata?: Partial<Pick<UploadTask, 'title' | 'description' | 'categoryId' | 'tags' | 'channelId'>>) => string;
     pauseTask: (taskId: string) => void;
@@ -97,7 +96,6 @@ const UploadContext = createContext<UploadContextValue>({
     tasks: [],
     activeCount: 0,
     isDialogOpen: false,
-    presetChannelId: '',
     openDialog: () => {},
     closeDialog: () => {},
     addTask: () => '',
@@ -120,11 +118,7 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
     const tasksRef = useRef<GlobalUploadTask[]>(tasks);
     useEffect(() => { tasksRef.current = tasks; }, [tasks]);
 
-    const [presetChannelId, setPresetChannelId] = useState<string>('');
-    const openDialog = useCallback((preset?: string) => {
-        setPresetChannelId(preset || '');
-        setIsDialogOpen(true);
-    }, []);
+    const openDialog = useCallback(() => setIsDialogOpen(true), []);
     const closeDialog = useCallback(() => setIsDialogOpen(false), []);
 
     const updateTask = useCallback((id: string, updates: Partial<GlobalUploadTask>) => {
@@ -355,7 +349,6 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         tasks,
         activeCount,
         isDialogOpen,
-        presetChannelId,
         openDialog,
         closeDialog,
         addTask,
@@ -365,7 +358,7 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         removeTask,
         clearCompleted,
         recheckTasks,
-    }), [tasks, activeCount, isDialogOpen, presetChannelId, openDialog, closeDialog, addTask, pauseTask, resumeTask, cancelTask, removeTask, clearCompleted, recheckTasks]);
+    }), [tasks, activeCount, isDialogOpen, openDialog, closeDialog, addTask, pauseTask, resumeTask, cancelTask, removeTask, clearCompleted, recheckTasks]);
 
     return (
         <UploadContext.Provider value={value}>

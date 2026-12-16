@@ -233,10 +233,10 @@ const ChannelHeader: React.FC<ChannelHeaderProps> = ({
                             </>
                         ) : (
                             <>
-                                {/* REDESIGN-B r5: in-channel upload — opens the dialog with this channel preselected */}
+                                {/* DC-UPLOAD-CHANNEL-TIMING: upload is channel-agnostic; ownership is set on the edit page */}
                                 <Button
                                     className={CHANNEL_ACTION_PRIMARY}
-                                    onClick={() => openDialog(channel.id?.toString() || channel.short_token || undefined)}
+                                    onClick={() => openDialog()}
                                 >
                                     <Upload className="w-4 h-4 mr-1"/>
                                     {t('myVideos.uploadVideo', '上传视频')}

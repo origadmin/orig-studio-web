@@ -238,7 +238,7 @@ const MyVideos = () => {
                         </Link>
                     )}
                     <Button
-                        onClick={() => openDialog(contextChannel ? String(contextChannel.id) : undefined)}
+                        onClick={() => openDialog()}
                         className="bg-primary hover:bg-primary/90 text-white"
                     >
                         <Plus className="w-4 h-4 mr-2"/>

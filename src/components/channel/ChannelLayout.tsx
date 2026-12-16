@@ -278,11 +278,11 @@ const VideosTabContent: React.FC<{
                 {isOwner && channelId && (
                     <Button
                         size="sm"
-                        onClick={() => openDialog(channelId)}
+                        onClick={() => openDialog()}
                         className="bg-primary hover:bg-primary/90 text-white"
                     >
                         <Plus className="w-4 h-4 mr-1.5"/>
-                        {t('channel.uploadToChannel', '上传视频到频道')}
+                        {t('myVideos.uploadVideo', '上传视频')}
                     </Button>
                 )}
                 <div className="flex items-center gap-3">
