@@ -2009,7 +2009,7 @@
     "searchArticles": "搜索articles...",
     "licenseActive": "活跃",
     "mostPopular": "最受欢迎",
-    "showingEntries": "显示 ${((page - 1) * PAGINATION_CONFIG.DEFAULT_PAGE_SIZE) + 1}-${Math.min(page * PAGINATION_CONFIG.DEFAULT_PAGE_SIZE, filteredData.total || filteredTasks.length)} 条，共 ${filteredData.total || filteredTasks.length} 条记录",
+    "showingEntries": "显示 {{shown}} 条，共 {{total}} 条记录",
     "template": "模板",
     "newTranscodingProfileDesc": "定义编码参数与处理命令。",
     "drmLicenseDeviceId": "设备ID",

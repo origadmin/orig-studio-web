@@ -1949,7 +1949,7 @@
     "searchArticles": "Search articles...",
     "licenseActive": "Active",
     "mostPopular": "MOST POPULAR",
-    "showingEntries": "Showing ${((page - 1) * PAGINATION_CONFIG.DEFAULT_PAGE_SIZE) + 1}-${Math.min(page * PAGINATION_CONFIG.DEFAULT_PAGE_SIZE, filteredData.total || filteredTasks.length)} of ${filteredData.total || filteredTasks.length} entries",
+    "showingEntries": "Showing {{shown}} of {{total}} entries",
     "template": "Template",
     "newTranscodingProfileDesc": "Define encoding parameters and processing commands.",
     "drmLicenseDeviceId": "Device ID",

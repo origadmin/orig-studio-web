@@ -763,7 +763,10 @@ export default function TranscodingStatus() {
                 {filteredData && (filteredData.total || filteredTasks.length > 0) && (
                     <div className="px-6 py-4 border-t border-border flex items-center justify-between bg-muted/30">
                         <p className="text-xs text-muted-foreground">
-                            {t('admin.showingEntries', `显示 ${((page - 1) * PAGINATION_CONFIG.DEFAULT_PAGE_SIZE) + 1}-${Math.min(page * PAGINATION_CONFIG.DEFAULT_PAGE_SIZE, filteredData.total || filteredTasks.length)} 条，共 ${filteredData.total || filteredTasks.length} 条记录`)}
+                            {t('admin.showingEntries', {
+                                shown: `${((page - 1) * PAGINATION_CONFIG.DEFAULT_PAGE_SIZE) + 1}-${Math.min(page * PAGINATION_CONFIG.DEFAULT_PAGE_SIZE, filteredData.total || filteredTasks.length)}`,
+                                total: filteredData.total || filteredTasks.length,
+                            })}
                         </p>
                         <div className="flex items-center gap-1">
                             <Button
