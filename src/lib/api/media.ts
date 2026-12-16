@@ -785,68 +785,10 @@ export const publicMediaApi = {
     incrementViewCount: (shortToken: string) =>
         api.post<{ view_count: number }>(`/medias/${shortToken}/view`),
 
-    // 上传媒体文件（需要 JWT，支持进度回调）
-    // Uses the backend simple upload endpoint POST /uploads/simple
-    upload: (
-        file: File,
-        metadata: {
-            title?: string;
-            description?: string;
-            category_id?: number;
-            tags?: string[];
-            privacy?: number;
-        },
-        onProgress?: (percent: number) => void,
-    ) => {
-        const formData = new FormData();
-        formData.append("file", file);
-        if (metadata.title) formData.append("title", metadata.title);
-        if (metadata.description) formData.append("description", metadata.description);
-        if (metadata.category_id) formData.append("category_id", String(metadata.category_id));
-        if (metadata.tags?.length) formData.append("tags", metadata.tags.join(","));
-        if (metadata.privacy) formData.append("privacy", String(metadata.privacy));
-
-        const token = getAccessToken();
-
-        return new Promise<{ data: Media }>((resolve, reject) => {
-            const xhr = new XMLHttpRequest();
-
-            if (onProgress) {
-                xhr.upload.addEventListener("progress", (e) => {
-                    if (e.lengthComputable) {
-                        onProgress(Math.round((e.loaded / e.total) * 100));
-                    }
-                });
-            }
-
-            xhr.addEventListener("load", () => {
-                if (xhr.status >= 200 && xhr.status < 300) {
-                    try {
-                        const data = JSON.parse(xhr.responseText);
-                        resolve({data});
-                    } catch {
-                        reject(new Error("Invalid response"));
-                    }
-                } else {
-                    try {
-                        const err = JSON.parse(xhr.responseText);
-                        reject(new Error(err.message || err.error || `Upload failed: ${xhr.status}`));
-                    } catch {
-                        reject(new Error(`Upload failed: ${xhr.status}`));
-                    }
-                }
-            });
-
-            xhr.addEventListener("error", () => reject(new Error("Network error")));
-            xhr.addEventListener("abort", () => reject(new Error("Upload aborted")));
-
-            xhr.open("POST", `${API_BASE_URL}/api/v1/uploads/simple`);
-            if (token) {
-                xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-            }
-            xhr.send(formData);
-        });
-    },
+    // 上传走 mediaApi.upload（唯一真相源）；publicMediaApi 不重复定义。
+    // 原因：publicMediaApi.upload 与 mediaApi.upload 代码逐字相同且零消费方，
+    // 双定义会让"上传入口"归属含糊（BUG-471）。见 web/src/components/MediaUpload.tsx
+    // 与 web/src/components/upload/ImageUploadField.tsx 的实际消费。
 
     // 更新媒体（需要 JWT + owner 权限，使用 short_token）
     // 后端 proto UpdateMediaRequest 为嵌套结构 { id, media, update_mask }，
