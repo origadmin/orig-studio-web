@@ -656,9 +656,9 @@
     "dropzoneTitle": "拖放文件到此处",
     "dropzoneDesc": "或点击从电脑中选择文件",
     "selectFiles": "选择文件",
-    "supportedFormats": "仅支持视频（MP4/MOV/AVI/MKV/WebM），最大 5GB，时长上限以服务端配置为准（当前 2 小时）",
+    "supportedFormats": "仅支持视频，最大 {{size}}，时长上限以服务端配置为准。",
     "rejectNonVideo": "媒体库仅接受视频；图片/音频请到门户素材入口上传。",
-    "rejectTooLarge": "文件超过 5GB 上限，已跳过（以服务端配置为准）。",
+    "rejectTooLarge": "文件超过 {{size}} 上限，已跳过（以服务端配置为准）。",
     "selectedFiles": "已选择文件 ({{count}})",
     "contentDetails": "内容详情",
     "titleLabel": "标题 *",
@@ -696,7 +696,11 @@
     "unassignedHint": "还没有频道。可点下方「创建频道」发布到频道；也可直接上传，视频将标记为「未归类」（编辑时可移动到频道）。",
     "createChannel": "创建频道",
     "noFilesSelected": "未选择文件",
-    "myVideos": "我的视频"
+    "myVideos": "我的视频",
+    "statusProcessing": "转码处理中",
+    "statusReady": "可播放",
+    "emptyTasks": "暂无上传任务",
+    "emptyTasksHint": "点击「新上传」开始上传视频"
   },
   "favorites": {
     "title": "我的收藏",

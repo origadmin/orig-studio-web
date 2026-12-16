@@ -23,6 +23,7 @@ import {
 import {UploadCloud, X, FileVideo, FileUp, Plus} from 'lucide-react';
 import {useQueryClient} from '@tanstack/react-query';
 import {formatFileSize} from '@/lib/format';
+import {useUploadLimits} from '@/hooks/useUploadLimits';
 import {cn} from '@/lib/utils';
 
 const getFileIcon = (type: string) => {
@@ -34,9 +35,8 @@ const getFileIcon = (type: string) => {
 // (biz/upload.go sniffRealMediaType rejects non-video). Align the picker with
 // that contract instead of promising image/audio support that fails at the end.
 const ACCEPTED_TYPES = 'video/*';
-// Server-side source of truth is system_settings.max_upload_size_video (5GB).
-// This is an early client hint only; the backend re-validates on initiate.
-const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
+// BUG-472 / G2: size limit now comes from useUploadLimits (system_settings),
+// not a hardcoded 5GB. The backend still re-validates on initiate.
 // BUG-105: sentinel for "upload without a channel" (distinct from '' = not yet
 // chosen, which gets auto-selected to the first channel when channels exist).
 const NONE_CHANNEL = '_none_';
@@ -46,6 +46,7 @@ export const UploadDialog: React.FC = () => {
     const {isAuthenticated} = useAuth();
     const queryClient = useQueryClient();
     const {addTask, isDialogOpen, closeDialog, presetChannelId: presetChannelIdCtx} = useUploadState();
+    const {maxSizeBytes} = useUploadLimits();
     const {data: channels, isLoading: channelsLoading} = useMyChannels(isDialogOpen && isAuthenticated);
     const [selectedChannelId, setSelectedChannelId] = useState<string>('');
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -67,8 +68,8 @@ export const UploadDialog: React.FC = () => {
         // only accepts video at complete time; reject non-video and oversized
         // files here so the user does not upload hundreds of MB only to fail.
         const nonVideo = all.filter(file => !file.type.startsWith('video/'));
-        const tooLarge = all.filter(file => file.type.startsWith('video/') && file.size > MAX_FILE_SIZE);
-        const accepted = all.filter(file => file.type.startsWith('video/') && file.size <= MAX_FILE_SIZE);
+        const tooLarge = all.filter(file => file.type.startsWith('video/') && file.size > maxSizeBytes);
+        const accepted = all.filter(file => file.type.startsWith('video/') && file.size <= maxSizeBytes);
         if (accepted.length) {
             setSelectedFiles(prev => [...prev, ...accepted]);
             setFileWarning('');
@@ -79,11 +80,11 @@ export const UploadDialog: React.FC = () => {
                 parts.push(t('upload.rejectNonVideo', '媒体库仅接受视频；图片/音频请到门户素材入口上传。'));
             }
             if (tooLarge.length) {
-                parts.push(t('upload.rejectTooLarge', '文件超过 5GB 上限，已跳过（以服务端配置为准）。'));
+                parts.push(t('upload.rejectTooLarge', '文件超过 {{size}} 上限，已跳过（以服务端配置为准）。', {size: formatFileSize(maxSizeBytes)}));
             }
             setFileWarning(parts.join(' '));
         }
-    }, [t]);
+    }, [t, maxSizeBytes]);
 
     const removeFile = useCallback((index: number) => {
         setSelectedFiles(prev => prev.filter((_, i) => i !== index));
@@ -220,7 +221,7 @@ export const UploadDialog: React.FC = () => {
                                         {t('upload.dragOrClick', '点击选择或拖拽文件到此处')}
                                     </p>
                                     <p className="text-xs text-muted-foreground mt-1">
-                                        {t('upload.supportedFormats', '仅支持视频，最大 5GB，时长上限以服务端配置为准（当前 2 小时）')}
+                                        {t('upload.supportedFormats', '仅支持视频，最大 {{size}}，时长上限以服务端配置为准。', {size: formatFileSize(maxSizeBytes)})}
                                     </p>
                                 </div>
 

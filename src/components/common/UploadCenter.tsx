@@ -24,6 +24,10 @@ const getStatusText = (status: string, t: ReturnType<typeof useTranslation>['t']
         case 'paused': return t('upload.statusPaused', '已暂停');
         case 'completing': return t('upload.statusCompleting', '处理中');
         case 'success': return t('upload.statusSuccess', '上传成功');
+        // BUG-472 / G1: bytes landed, transcoding in flight — a distinct phase
+        // between "uploaded" and "playable". Bundled default keeps i18n gate green.
+        case 'processing': return t('upload.statusProcessing', '转码处理中');
+        case 'ready': return t('upload.statusReady', '可播放');
         case 'error': return t('upload.statusError', '上传失败');
         case 'aborted': return t('upload.statusAborted', '已取消');
         default: return status;
@@ -41,7 +45,9 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
     const {user} = useAuth();
 
     const hasTasks = tasks.length > 0;
-    const recentTasks = tasks.slice(0, 5);
+    // BUG-472: show the full task list, not a silent slice(0, 5). The popover
+    // scrolls (max-h below), so no task is hidden just because there are many.
+    const visibleTasks = tasks;
     const hasCompleted = tasks.some(t => ['success', 'aborted', 'error'].includes(t.status));
 
     const handleNewUpload = useCallback(() => {
@@ -67,7 +73,10 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
         </button>
     );
 
-    const taskList = hasTasks && (
+    // BUG-472: the status panel is now always rendered. With no tasks it shows
+    // an explicit empty state plus the same "new upload" entry — the icon click
+    // never silently skips the status layer and jumps straight to the dialog.
+    const taskList = (
         <PopoverContent className="w-80 p-0 shadow-lg rounded-xl overflow-hidden border border-border/60" align="end" sideOffset={8}>
             <div className="flex items-center justify-between px-4 py-2.5 border-b">
                 <div className="flex items-center gap-2">
@@ -92,12 +101,19 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
                 </div>
             </div>
             <div className="max-h-[320px] overflow-y-auto overflow-x-hidden w-full">
+                {!hasTasks && (
+                    <div className="px-4 py-8 text-center">
+                        <Upload className="w-7 h-7 mx-auto mb-2 text-muted-foreground opacity-60"/>
+                        <p className="text-sm font-medium text-foreground">{t('upload.emptyTasks', '暂无上传任务')}</p>
+                        <p className="text-[11px] text-muted-foreground mt-1">{t('upload.emptyTasksHint', '点击「新上传」开始上传视频')}</p>
+                    </div>
+                )}
                 <div className="w-full">
-                    {recentTasks.map((task) => {
+                    {visibleTasks.map((task) => {
                         const IconComponent = getFileIcon(task.file.type);
-                        const isActive = ['waiting', 'initiating', 'uploading', 'completing'].includes(task.status);
+                        const isActive = ['waiting', 'initiating', 'uploading', 'completing', 'processing'].includes(task.status);
                         const isPaused = task.status === 'paused';
-                        const isSuccess = task.status === 'success';
+                        const isSuccess = task.status === 'success' || task.status === 'ready';
                         const isError = task.status === 'error';
 
                         return (
@@ -186,7 +202,8 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
                                                 <Edit3 className="w-3.5 h-3.5"/>
                                             </Link>
                                         )}
-                                        {(isActive || isPaused) && (
+                                        {/* BUG-472: processing is server-side transcoding — no pause/resume control. */}
+                                        {(isPaused || ['waiting', 'initiating', 'uploading'].includes(task.status)) && (
                                             <button
                                                 className={cn(
                                                     "w-7 h-7 rounded-full flex items-center justify-center transition-colors",
@@ -235,18 +252,8 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
         </PopoverContent>
     );
 
-    if (!hasTasks) {
-        return (
-            <button
-                onClick={handleNewUpload}
-                className="relative p-2 rounded-full hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
-                title={t('nav.uploadVideo', '上传视频')}
-            >
-                <Upload size={18}/>
-            </button>
-        );
-    }
-
+    // BUG-472: one render path for both empty and populated states. The status
+    // popover is always present; no early return that bypasses the status layer.
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>

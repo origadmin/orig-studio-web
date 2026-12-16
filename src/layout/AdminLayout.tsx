@@ -3,7 +3,7 @@
  */
 
 import React, {useState, useEffect, useMemo, memo, useCallback} from 'react';
-import {Outlet, Link, useRouterState, useNavigate} from '@tanstack/react-router';
+import {Outlet, Link, useRouterState} from '@tanstack/react-router';
 import {
     LayoutDashboard,
     Film,
@@ -39,6 +39,7 @@ import {useModuleConfig} from '@/hooks/useModuleConfig';
 import LanguageSwitcher from '@/components/common/LanguageSwitcher';
 import NotificationBadge from '@/components/common/NotificationBadge';
 import UploadCenter from '@/components/common/UploadCenter';
+import {useUploadState} from '@/contexts/UploadContext';
 import {Input} from '@/components/ui/input';
 
 interface NavItem {
@@ -234,11 +235,13 @@ interface TopBarProps {
 const AdminTopBar = memo(function AdminTopBar({collapsed, onToggleCollapse}: TopBarProps) {
     const {t} = useTranslation();
     const pathname = useRouterState({select: (s) => s.location.pathname});
-    const navigate = useNavigate();
+    // BUG-472: admin top bar shares the portal's single global upload dialog.
+    // No more `navigate('/admin/media?upload=1')` + local Dialog (two sources).
+    const {openDialog} = useUploadState();
 
     const handleNewUpload = useCallback(() => {
-        navigate({to: '/admin/media', search: {upload: 1}});
-    }, [navigate]);
+        openDialog();
+    }, [openDialog]);
 
     // Derive current page label from pathname
     const currentPageLabel = useMemo(() => {

@@ -1,6 +1,7 @@
 import React, {createContext, useContext, useState, useCallback, useRef, useMemo, useEffect} from 'react';
 import type {UploadTask, UploadStatus, UploadCallbacks} from '@/lib/upload';
 import {startMultipartUpload, cancelUpload} from '@/lib/upload';
+import {mediaApi, type Media} from '@/lib/api/media';
 import {useQueryClient} from '@tanstack/react-query';
 
 // I10 (UPLOAD_PIPELINE_CONSISTENCY_CONTRACT §7.2): persist task metadata+status
@@ -10,6 +11,21 @@ import {useQueryClient} from '@tanstack/react-query';
 // promised (session-scoped resume via listParts still works without reload).
 const STORAGE_KEY = 'origstudio_uploads_v1';
 const TERMINAL_STATUSES: UploadStatus[] = ['success', 'error', 'aborted'];
+
+// BUG-472 / G1: complete returned 200 but the media is not yet playable.
+// Poll the visibility four-condition gate (mirrors backend isMediaVisible:
+// encoding=success && review=reviewed && state=active && listable). Bounded so
+// a stalled/failed transcode never spins forever — after the window the task
+// stays `processing` with a hint, and the user can still open the edit page.
+const VISIBILITY_POLL_INTERVAL_MS = 3000;
+const VISIBILITY_POLL_MAX_MS = 180000;
+
+function isMediaPlayable(m: Media): boolean {
+    return m.encoding_status === 'success'
+        && m.review_status === 'reviewed'
+        && m.state === 'active'
+        && m.listable === true;
+}
 
 function loadPersistedTasks(): GlobalUploadTask[] {
     try {
@@ -92,6 +108,44 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         setTasks(prev => prev.map(t => t.id === id ? {...t, ...updates} : t));
     }, []);
 
+    // BUG-472 / G1: one success path for first-upload and resume. complete 200
+    // means bytes landed, NOT that the media is playable — the task enters
+    // `processing` and only flips to `ready` when the four-condition gate opens.
+    // Single source of truth: both onSuccess callbacks delegate here.
+    const handleUploadSuccess = useCallback((taskId: string, media?: {short_token?: string; id?: string}) => {
+        updateTask(taskId, {
+            status: 'processing',
+            progress: 100,
+            completedAt: Date.now(),
+            shortToken: media?.short_token,
+        });
+        activeUploadsRef.current.delete(taskId);
+        fileMapRef.current.delete(taskId);
+        queryClient.invalidateQueries({queryKey: ['media', 'list']});
+        queryClient.invalidateQueries({queryKey: ['channels', 'me']});
+
+        const token = media?.short_token;
+        if (!token) return;
+
+        const started = Date.now();
+        const poll = async () => {
+            if (Date.now() - started > VISIBILITY_POLL_MAX_MS) return; // bounded; stays `processing`
+            try {
+                const detail = await mediaApi.get(token);
+                if (isMediaPlayable(detail)) {
+                    updateTask(taskId, {status: 'ready', error: undefined});
+                    queryClient.invalidateQueries({queryKey: ['media', 'list']});
+                    return;
+                }
+            } catch {
+                // draft media may be invisible on the public endpoint until published;
+                // keep polling — this is an expected state, not a silent failure.
+            }
+            window.setTimeout(() => { void poll(); }, VISIBILITY_POLL_INTERVAL_MS);
+        };
+        window.setTimeout(() => { void poll(); }, VISIBILITY_POLL_INTERVAL_MS);
+    }, [updateTask, queryClient]);
+
     const addTask = useCallback((file: File, metadata?: Partial<Pick<UploadTask, 'title' | 'description' | 'categoryId' | 'tags' | 'channelId'>>) => {
         const id = Math.random().toString(36).substr(2, 9);
         const addedAt = Date.now();
@@ -117,13 +171,7 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         const callbacks: UploadCallbacks = {
             onProgress: (taskId, progress, speed) => updateTask(taskId, {progress, speed}),
             onStatusChange: (taskId, status) => updateTask(taskId, {status}),
-            onSuccess: (taskId, media) => {
-                updateTask(taskId, {status: 'success', progress: 100, completedAt: Date.now(), shortToken: media?.short_token});
-                activeUploadsRef.current.delete(taskId);
-                fileMapRef.current.delete(taskId);
-                queryClient.invalidateQueries({queryKey: ['media', 'list']});
-                queryClient.invalidateQueries({queryKey: ['channels', 'me']});
-            },
+            onSuccess: handleUploadSuccess,
             onError: (taskId, error) => {
                 updateTask(taskId, {status: 'error', error});
                 activeUploadsRef.current.delete(taskId);
@@ -147,7 +195,7 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         });
 
         return id;
-    }, [updateTask]);
+    }, [updateTask, handleUploadSuccess]);
 
     const pauseTask = useCallback((taskId: string) => {
         cancelUpload(taskId);
@@ -165,16 +213,9 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         const callbacks: UploadCallbacks = {
             onProgress: (id, progress, speed) => updateTask(id, {progress, speed}),
             onStatusChange: (id, status) => updateTask(id, {status}),
-            onSuccess: (id, media) => {
-                updateTask(id, {status: 'success', progress: 100, completedAt: Date.now(), shortToken: media?.short_token});
-                activeUploadsRef.current.delete(id);
-                fileMapRef.current.delete(id);
-                // I11: resumed uploads must refresh the media list too. Previously
-                // only the first-upload onSuccess did this, so a resumed upload that
-                // completed left the media page stale.
-                queryClient.invalidateQueries({queryKey: ['media', 'list']});
-                queryClient.invalidateQueries({queryKey: ['channels', 'me']});
-            },
+            // I11 + BUG-472: resumed upload goes through the same success path
+            // (visibility polling included), so the media list refresh is kept.
+            onSuccess: handleUploadSuccess,
             onError: (id, error) => {
                 updateTask(id, {status: 'error', error});
                 activeUploadsRef.current.delete(id);
@@ -201,7 +242,7 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         startMultipartUpload(uploadTask, callbacks).catch((err) => {
             console.error('Resume upload failed:', err);
         });
-    }, [tasks, updateTask, queryClient]);
+    }, [tasks, updateTask, handleUploadSuccess]);
 
     const cancelTask = useCallback((taskId: string) => {
         cancelUpload(taskId);
@@ -217,7 +258,10 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
     }, []);
 
     const clearCompleted = useCallback(() => {
-        setTasks(prev => prev.filter(t => t.status !== 'success' && t.status !== 'aborted' && t.status !== 'error'));
+        // BUG-472: `ready` is a completed-and-visible task; clear it like the
+        // legacy `success`. `processing` stays — bytes landed but not playable.
+        setTasks(prev => prev.filter(t =>
+            t.status !== 'success' && t.status !== 'ready' && t.status !== 'aborted' && t.status !== 'error'));
     }, []);
 
     // I10: persist after every task-state change. GlobalUploadTask.file holds
@@ -230,11 +274,10 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         }
     }, [tasks]);
 
-    // BUG-459: include failed tasks in the badge count. An upload that fails
-    // must stay visible in the progress center instead of silently vanishing
-    // the moment it enters the error state — otherwise the user only sees a
-    // red "上传失败" in the dialog and no way to inspect/retry after closing it.
-    const activeCount = tasks.filter(t => ['waiting', 'initiating', 'uploading', 'completing', 'paused', 'error'].includes(t.status)).length;
+    // BUG-459 + BUG-472: include failed AND processing tasks in the badge count.
+    // `processing` (bytes landed, transcoding in flight) is still "in progress"
+    // from the user's point of view; `ready` and legacy `success` are done.
+    const activeCount = tasks.filter(t => ['waiting', 'initiating', 'uploading', 'completing', 'processing', 'paused', 'error'].includes(t.status)).length;
 
     const value = useMemo<UploadContextValue>(() => ({
         tasks,

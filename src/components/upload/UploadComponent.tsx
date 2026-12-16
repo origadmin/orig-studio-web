@@ -8,6 +8,7 @@ import {cn} from '@/lib/utils';
 import {formatFileSize} from '@/lib/format';
 import {useTranslation} from 'react-i18next';
 import {useUploadState} from '@/contexts/UploadContext';
+import {useUploadLimits} from '@/hooks/useUploadLimits';
 import type {UploadStatus} from '@/lib/upload';
 
 /**
@@ -41,12 +42,15 @@ export interface UploadComponentProps {
     onCancel?: () => void;
 }
 
-const TERMINAL: UploadStatus[] = ['success', 'error', 'aborted'];
+// BUG-472: `ready` (playable) is the new successful terminal; `processing`
+// deliberately stays non-terminal so onComplete waits until the media is visible.
+const TERMINAL: UploadStatus[] = ['success', 'ready', 'error', 'aborted'];
 
 export function UploadComponent({onComplete}: UploadComponentProps) {
     const {t} = useTranslation();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const {tasks, addTask, removeTask, pauseTask, resumeTask} = useUploadState();
+    const {maxSizeBytes} = useUploadLimits();
 
     // ids submitted during this component's lifetime; used to scope the global
     // task list to what this dialog/page uploaded (the badge shows all of them).
@@ -80,24 +84,35 @@ export function UploadComponent({onComplete}: UploadComponentProps) {
         if (!own.every((task) => TERMINAL.includes(task.status))) return;
         reportedRef.current = true;
         onComplete?.({
-            successCount: own.filter((task) => task.status === 'success').length,
-            errorCount: own.filter((task) => task.status !== 'success').length,
+            successCount: own.filter((task) => task.status === 'success' || task.status === 'ready').length,
+            errorCount: own.filter((task) => task.status !== 'success' && task.status !== 'ready').length,
         });
     }, [tasks, onComplete]);
 
     const handleFiles = useCallback((newFiles: File[]) => {
         // CONSISTENCY P2: media library only accepts video at complete time.
-        const valid = newFiles.filter((f) => f.type.startsWith('video/'));
+        // BUG-472 / G2: size check now matches UploadDialog via the shared hook.
+        const valid = newFiles.filter((f) => f.type.startsWith('video/') && f.size <= maxSizeBytes);
         const invalid = newFiles.filter((f) => !f.type.startsWith('video/'));
+        const tooLarge = newFiles.filter((f) => f.type.startsWith('video/') && f.size > maxSizeBytes);
 
         // BUG-459 C3: rejected files stay visible with a clear reason.
-        const invalidItems: UploadFileItem[] = invalid.map((f) => ({
-            id: Math.random().toString(36).substr(2, 9),
-            file: {name: f.name, size: f.size, type: f.type},
-            progress: 0,
-            status: 'error',
-            error: t('upload.rejectNonVideo', '媒体库仅接受视频；图片/音频请到门户素材入口上传。'),
-        }));
+        const invalidItems: UploadFileItem[] = [
+            ...invalid.map((f) => ({
+                id: Math.random().toString(36).substr(2, 9),
+                file: {name: f.name, size: f.size, type: f.type},
+                progress: 0,
+                status: 'error' as const,
+                error: t('upload.rejectNonVideo', '媒体库仅接受视频；图片/音频请到门户素材入口上传。'),
+            })),
+            ...tooLarge.map((f) => ({
+                id: Math.random().toString(36).substr(2, 9),
+                file: {name: f.name, size: f.size, type: f.type},
+                progress: 0,
+                status: 'error' as const,
+                error: t('upload.rejectTooLarge', '文件超过 {{size}} 上限，已跳过（以服务端配置为准）。', {size: formatFileSize(maxSizeBytes)}),
+            })),
+        ];
         if (invalidItems.length) {
             setRejected((prev) => [...prev, ...invalidItems]);
         }
@@ -112,7 +127,7 @@ export function UploadComponent({onComplete}: UploadComponentProps) {
             ownedIdsRef.current.add(id);
             setSelectedFileId((cur) => cur || id);
         });
-    }, [addTask, t]);
+    }, [addTask, t, maxSizeBytes]);
 
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();

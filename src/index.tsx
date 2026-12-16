@@ -7,6 +7,7 @@ import {AuthProvider} from '@/contexts/auth';
 import {AuthContext} from '@/contexts/auth/AuthContext';
 import {NotificationProvider} from '@/contexts/NotificationContext';
 import {UploadProvider} from '@/contexts/UploadContext';
+import UploadDialog from '@/components/upload/UploadDialog';
 import {ThemeProvider} from '@/themes';
 import {routeTree} from './routes.gen';
 import {plainParseSearch, plainStringifySearch} from '@/lib/router-search';
@@ -62,6 +63,10 @@ createRoot(rootElement).render(
                         <NotificationProvider>
                             <InnerApp/>
                         </NotificationProvider>
+                        {/* BUG-472: exactly one global upload dialog for admin + portal.
+                            Mounted inside UploadProvider so every openDialog()
+                            (top bars, /me, admin) renders the same instance. */}
+                        <UploadDialog/>
                     </UploadProvider>
                 </AuthProvider>
                 <Toaster position="bottom-right" richColors closeButton/>

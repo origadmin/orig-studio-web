@@ -22,6 +22,12 @@ export type UploadStatus =
     | 'paused'
     | 'completing'
     | 'success'
+    // BUG-472 / G1: bytes landed (complete returned 200), but media is not yet
+    // playable. `processing` = transcoding in flight; `ready` = visibility
+    // four-condition gate satisfied. `success` is kept as the legacy terminal
+    // for already-finished/persisted tasks restored from sessionStorage.
+    | 'processing'
+    | 'ready'
     | 'error'
     | 'aborted';
 
