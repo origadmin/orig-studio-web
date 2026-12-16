@@ -1,5 +1,5 @@
 import React, {useState, useCallback} from 'react';
-import {Upload, Pause, Play, X, CheckCircle, AlertCircle, Loader2, FileVideo, Image as ImageIcon, Music, Trash2, ExternalLink, Edit3, Plus} from 'lucide-react';
+import {Upload, Pause, Play, X, CheckCircle, AlertCircle, Loader2, FileVideo, Image as ImageIcon, Music, Trash2, ExternalLink, Edit3, Plus, Clock3} from 'lucide-react';
 import {Link} from '@tanstack/react-router';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {Separator} from '@/components/ui/separator';
@@ -27,6 +27,7 @@ const getStatusText = (status: string, t: ReturnType<typeof useTranslation>['t']
         // BUG-472 / G1: bytes landed, transcoding in flight — a distinct phase
         // between "uploaded" and "playable". Bundled default keeps i18n gate green.
         case 'processing': return t('upload.statusProcessing', '转码处理中');
+        case 'review_pending': return t('upload.statusReviewPending', '待审核');
         case 'ready': return t('upload.statusReady', '可播放');
         case 'error': return t('upload.statusError', '上传失败');
         case 'aborted': return t('upload.statusAborted', '已取消');
@@ -41,7 +42,7 @@ interface UploadCenterProps {
 const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
     const {t} = useTranslation();
     const [open, setOpen] = useState(false);
-    const {tasks, activeCount, pauseTask, resumeTask, removeTask, clearCompleted, openDialog} = useUploadState();
+    const {tasks, activeCount, pauseTask, resumeTask, removeTask, clearCompleted, openDialog, recheckTasks} = useUploadState();
     const {user} = useAuth();
 
     const hasTasks = tasks.length > 0;
@@ -58,6 +59,13 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
             openDialog();
         }
     }, [onNewUpload, openDialog]);
+
+    const handleOpenChange = useCallback((next: boolean) => {
+        setOpen(next);
+        // Recheck on panel open so a manual review approved while the tab was
+        // idle (past the 180s poll window) is reflected immediately.
+        if (next) void recheckTasks();
+    }, [recheckTasks]);
 
     const triggerButton = (
         <button
@@ -113,6 +121,9 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
                         const IconComponent = getFileIcon(task.file.type);
                         const isActive = ['waiting', 'initiating', 'uploading', 'completing', 'processing'].includes(task.status);
                         const isPaused = task.status === 'paused';
+                        // BUG-472 revisit: manual review is a distinct stable
+                        // waiting state — amber clock, not a spinner, not success.
+                        const isReviewPending = task.status === 'review_pending';
                         const isSuccess = task.status === 'success' || task.status === 'ready';
                         const isError = task.status === 'error';
 
@@ -126,6 +137,7 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
                                         "shrink-0 w-8 h-8 rounded-lg flex items-center justify-center",
                                         isError ? 'bg-red-500/10 text-red-500' :
                                         isSuccess ? 'bg-emerald-500/10 text-emerald-500' :
+                                        isReviewPending ? 'bg-amber-500/10 text-amber-500' :
                                         isActive ? 'bg-blue-500/10 text-blue-500' :
                                         'bg-muted text-muted-foreground'
                                     )}>
@@ -133,6 +145,8 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
                                             <CheckCircle className="w-4 h-4"/>
                                         ) : isError ? (
                                             <AlertCircle className="w-4 h-4"/>
+                                        ) : isReviewPending ? (
+                                            <Clock3 className="w-4 h-4"/>
                                         ) : isActive ? (
                                             <Loader2 className="w-4 h-4 animate-spin"/>
                                         ) : (
@@ -179,6 +193,7 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
                                                 "text-[11px] mt-1 font-medium",
                                                 isSuccess && 'text-emerald-600 dark:text-emerald-400',
                                                 isError && 'text-red-600 dark:text-red-400',
+                                                isReviewPending && 'text-amber-600 dark:text-amber-400',
                                                 isPaused && 'text-amber-600 dark:text-amber-400',
                                                 task.status === 'aborted' && 'text-muted-foreground'
                                             )}>
@@ -202,7 +217,8 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
                                                 <Edit3 className="w-3.5 h-3.5"/>
                                             </Link>
                                         )}
-                                        {/* BUG-472: processing is server-side transcoding — no pause/resume control. */}
+                                        {/* BUG-472: processing (transcode) and review_pending (admin
+                                            approval) are server-side — no pause/resume control. */}
                                         {(isPaused || ['waiting', 'initiating', 'uploading'].includes(task.status)) && (
                                             <button
                                                 className={cn(
@@ -255,7 +271,7 @@ const UploadCenter: React.FC<UploadCenterProps> = ({onNewUpload}) => {
     // BUG-472: one render path for both empty and populated states. The status
     // popover is always present; no early return that bypasses the status layer.
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={handleOpenChange}>
             <PopoverTrigger asChild>
                 {triggerButton}
             </PopoverTrigger>

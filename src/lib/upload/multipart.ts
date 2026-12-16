@@ -27,6 +27,10 @@ export type UploadStatus =
     // four-condition gate satisfied. `success` is kept as the legacy terminal
     // for already-finished/persisted tasks restored from sessionStorage.
     | 'processing'
+    // BUG-472 revisit: manual review (default) puts the media in
+    // review_status=pending_review. That is a stable waiting state, NOT a
+    // transcoding phase and NOT a failure — the owner waits for an admin approve.
+    | 'review_pending'
     | 'ready'
     | 'error'
     | 'aborted';

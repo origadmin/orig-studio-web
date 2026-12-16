@@ -42,9 +42,11 @@ export interface UploadComponentProps {
     onCancel?: () => void;
 }
 
-// BUG-472: `ready` (playable) is the new successful terminal; `processing`
-// deliberately stays non-terminal so onComplete waits until the media is visible.
-const TERMINAL: UploadStatus[] = ['success', 'ready', 'error', 'aborted'];
+// BUG-472 revisit: `ready` (playable) and `review_pending` (bytes landed,
+// awaiting admin approval) are both settled for the UPLOAD flow — the dialog
+// must close in manual mode instead of waiting forever for `ready`. `processing`
+// (transcode still in flight) stays non-terminal so it resolves to one of them.
+const TERMINAL: UploadStatus[] = ['success', 'ready', 'review_pending', 'error', 'aborted'];
 
 export function UploadComponent({onComplete}: UploadComponentProps) {
     const {t} = useTranslation();
@@ -84,8 +86,8 @@ export function UploadComponent({onComplete}: UploadComponentProps) {
         if (!own.every((task) => TERMINAL.includes(task.status))) return;
         reportedRef.current = true;
         onComplete?.({
-            successCount: own.filter((task) => task.status === 'success' || task.status === 'ready').length,
-            errorCount: own.filter((task) => task.status !== 'success' && task.status !== 'ready').length,
+            successCount: own.filter((task) => ['success', 'ready', 'review_pending'].includes(task.status)).length,
+            errorCount: own.filter((task) => !['success', 'ready', 'review_pending'].includes(task.status)).length,
         });
     }, [tasks, onComplete]);
 

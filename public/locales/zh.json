@@ -700,7 +700,8 @@
     "statusProcessing": "转码处理中",
     "statusReady": "可播放",
     "emptyTasks": "暂无上传任务",
-    "emptyTasksHint": "点击「新上传」开始上传视频"
+    "emptyTasksHint": "点击「新上传」开始上传视频",
+    "statusReviewPending": "待审核"
   },
   "favorites": {
     "title": "我的收藏",
