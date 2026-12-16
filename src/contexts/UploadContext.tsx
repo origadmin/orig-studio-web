@@ -115,6 +115,11 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const fileMapRef = useRef<Map<string, File>>(new Map());
     const activeUploadsRef = useRef<Map<string, UploadTask>>(new Map());
+    // BUG-473: an explicit pause aborts the in-flight fetch, and the engine's
+    // catch handler asynchronously emits `aborted`. Without remembering the
+    // user's intent, that late callback overwrites `paused`, so the resume
+    // button never renders and a large upload can never be continued.
+    const pausedByUserRef = useRef<Set<string>>(new Set());
     const tasksRef = useRef<GlobalUploadTask[]>(tasks);
     useEffect(() => { tasksRef.current = tasks; }, [tasks]);
 
@@ -142,7 +147,16 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
         queryClient.invalidateQueries({queryKey: ['channels', 'me']});
 
         const token = media?.short_token;
-        if (!token) return;
+        if (!token) {
+            // BUG-473: never leave a completed upload silently stuck in
+            // `processing`. Missing media identity is an explicit, actionable
+            // terminal state — not a "will resolve later" limbo.
+            updateTask(taskId, {
+                status: 'error',
+                error: '上传已完成但未取到媒体标识，请刷新页面后在进度中心重试或联系管理员',
+            });
+            return;
+        }
 
         const started = Date.now();
         const poll = async () => {
@@ -198,7 +212,13 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
 
         const callbacks: UploadCallbacks = {
             onProgress: (taskId, progress, speed) => updateTask(taskId, {progress, speed}),
-            onStatusChange: (taskId, status) => updateTask(taskId, {status}),
+            onStatusChange: (taskId, status) => {
+                if (status === 'aborted' && pausedByUserRef.current.delete(taskId)) {
+                    updateTask(taskId, {status: 'paused', error: undefined});
+                    return;
+                }
+                updateTask(taskId, {status});
+            },
             onSuccess: handleUploadSuccess,
             onError: (taskId, error) => {
                 updateTask(taskId, {status: 'error', error});
@@ -226,8 +246,11 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
     }, [updateTask, handleUploadSuccess]);
 
     const pauseTask = useCallback((taskId: string) => {
+        // Mark intent BEFORE aborting so the engine's late `aborted` callback
+        // cannot flip the task away from `paused` (BUG-473).
+        pausedByUserRef.current.add(taskId);
         cancelUpload(taskId);
-        updateTask(taskId, {status: 'paused'});
+        updateTask(taskId, {status: 'paused', error: undefined});
         activeUploadsRef.current.delete(taskId);
     }, [updateTask]);
 
@@ -240,7 +263,13 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
 
         const callbacks: UploadCallbacks = {
             onProgress: (id, progress, speed) => updateTask(id, {progress, speed}),
-            onStatusChange: (id, status) => updateTask(id, {status}),
+            onStatusChange: (id, status) => {
+                if (status === 'aborted' && pausedByUserRef.current.delete(id)) {
+                    updateTask(id, {status: 'paused', error: undefined});
+                    return;
+                }
+                updateTask(id, {status});
+            },
             // I11 + BUG-472: resumed upload goes through the same success path
             // (visibility polling included), so the media list refresh is kept.
             onSuccess: handleUploadSuccess,
@@ -263,6 +292,10 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
             categoryId: existingTask.categoryId,
             tags: existingTask.tags,
             channelId: existingTask.channelId,
+            // BUG-473: a completed session may have produced media before the
+            // browser lost the `complete` response. Carry the persisted token
+            // into the resume engine as a fallback for the listParts branch.
+            shortToken: existingTask.shortToken,
         };
 
         activeUploadsRef.current.set(taskId, uploadTask);
@@ -273,12 +306,14 @@ export const UploadProvider: React.FC<{ children: React.ReactNode }> = ({childre
     }, [tasks, updateTask, handleUploadSuccess]);
 
     const cancelTask = useCallback((taskId: string) => {
+        pausedByUserRef.current.delete(taskId);
         cancelUpload(taskId);
         updateTask(taskId, {status: 'aborted'});
         activeUploadsRef.current.delete(taskId);
     }, [updateTask]);
 
     const removeTask = useCallback((taskId: string) => {
+        pausedByUserRef.current.delete(taskId);
         cancelUpload(taskId);
         activeUploadsRef.current.delete(taskId);
         fileMapRef.current.delete(taskId);

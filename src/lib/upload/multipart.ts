@@ -50,6 +50,10 @@ export interface UploadTask {
     tags?: string[];
     thumbnail?: string;
     channelId?: string;
+    // BUG-473: carried from the persisted GlobalUploadTask on resume so a
+    // completed session can restart visibility polling even if an older
+    // backend does not echo short_token in listParts.
+    shortToken?: string;
     // Timing
     startedAt?: number;
     completedAt?: number;
@@ -86,6 +90,11 @@ interface ListPartsResponse {
     uploaded_size: number;
     total_size: number;
     status: string;
+    // BUG-473: the backend resolves the media created by a completed session
+    // from its stored source SHA256, so a resumed client can recover the
+    // short_token it never received (dropped `complete` response / refresh).
+    media_id?: string;
+    short_token?: string;
 }
 
 // 初始化分片上传
@@ -255,7 +264,17 @@ export async function startMultipartUpload(
                 if (syncResp.status === 'completed') {
                     callbacks.onStatusChange(task.id, 'success');
                     callbacks.onProgress(task.id, 100);
-                    callbacks.onSuccess(task.id);
+                    // BUG-473: never call onSuccess without media identity.
+                    // handleUploadSuccess early-returns when short_token is
+                    // missing, leaving the task frozen at `processing`.
+                    // Prefer the backend-resolved token, fall back to the
+                    // token persisted in sessionStorage before this resume.
+                    const token = syncResp.short_token || task.shortToken;
+                    const mediaId = syncResp.media_id;
+                    callbacks.onSuccess(
+                        task.id,
+                        token || mediaId ? {id: mediaId, short_token: token} : undefined,
+                    );
                     return;
                 }
                 if (syncResp.status === 'aborted') {
