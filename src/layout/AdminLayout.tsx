@@ -51,6 +51,7 @@ interface NavItem {
 }
 
 interface NavSection {
+    id: string;
     header?: string;
     items: NavItem[];
 }
@@ -72,6 +73,7 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
 
     const navSections: NavSection[] = useMemo(() => [
         {
+            id: 'core',
             // Core video business features (always visible - primary focus)
             header: t('admin.sectionCore', '核心功能'),
             items: [
@@ -82,6 +84,7 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
             ],
         },
         {
+            id: 'distribution',
             header: t('admin.sectionDistribution', '分发'),
             items: [
                 {id: "channels", icon: Radio, label: t('admin.channels'), path: "/admin/channels"},
@@ -89,6 +92,7 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
             ],
         },
         {
+            id: 'content',
             header: t('admin.sectionContent', '内容管理'),
             items: [
                 ...(featureFlags.playlists ? [{id: "playlists", icon: PlayCircle, label: t('admin.playlists'), path: "/admin/playlists"}] : []),
@@ -99,6 +103,7 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
             ],
         },
         {
+            id: 'security',
             header: t('admin.sectionSecurity', '安全与权限'),
             items: [
                 ...(featureFlags.drm ? [{id: "drm", icon: Shield, label: t('admin.drm', 'DRM保护'), path: "/admin/drm"}] : []),
@@ -107,6 +112,7 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
             ],
         },
         {
+            id: 'commerce',
             header: t('admin.sectionCommerce', '商业化'),
             items: [
                 ...(featureFlags.payment ? [{id: "payment", icon: CreditCard, label: t('admin.payment', '付费管理'), path: "/admin/payment"}] : []),
@@ -114,12 +120,14 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
             ],
         },
         {
+            id: 'portal',
             header: t('admin.sectionPortal', '站点与门户'),
             items: [
                 {id: "portal", icon: Layout, label: t('admin.portalConfig', '门户配置'), path: "/admin/portal", tabMatch: "navigation"},
             ],
         },
         {
+            id: 'system',
             header: t('admin.sectionSystem', '系统'),
             items: [
                 ...(featureFlags.notifications ? [{id: "notifications", icon: Bell, label: t('admin.notifications', '通知管理'), path: "/admin/notifications"}] : []),
@@ -129,6 +137,13 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
             ],
         },
     ], [t, featureFlags]);
+
+    // BUG-485: a group is a layout unit, so an empty group must not leave an
+    // orphan header or spacing behind when every item is feature-gated off.
+    const visibleNavSections = useMemo(
+        () => navSections.filter(section => section.items.length > 0),
+        [navSections],
+    );
 
     const isActive = (item: NavItem) => {
         if (item.path === "/admin") return pathname === "/admin";
@@ -162,10 +177,13 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
 
             {/* Navigation */}
             <nav className="flex-1 overflow-y-auto sidebar-scrollbar py-4">
-                {navSections.map((section, si) => (
-                    <div key={si}>
+                {visibleNavSections.map(section => (
+                    <div key={section.id} data-testid={`nav-section-${section.id}`}>
                         {section.header && !collapsed && (
-                            <div className="pt-4 pb-2 px-4 text-[11px] uppercase tracking-[0.05em] font-bold text-sidebar-foreground/50">
+                            <div
+                                data-testid={`nav-header-${section.id}`}
+                                className="pt-4 pb-2 px-4 text-[11px] uppercase tracking-[0.05em] font-bold text-sidebar-foreground/50"
+                            >
                                 {section.header}
                             </div>
                         )}
