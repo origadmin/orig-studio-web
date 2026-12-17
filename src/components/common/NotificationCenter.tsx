@@ -339,7 +339,7 @@ const NotificationCenter: React.FC = () => {
                                                 className="text-red-600 dark:text-red-400 border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/40"
                                             >
                                                 <Trash2 className="w-4 h-4 mr-1"/>
-                                                清空全部
+                                                {t('notifications.clearAllShort')}
                                             </Button>
                                         </>
                                     )}
@@ -470,14 +470,12 @@ const NotificationCenter: React.FC = () => {
                 <DialogContent className="max-w-sm">
                     <DialogHeader>
                         <DialogTitle>
-                            {confirmClearType === 'all' ? '清空全部通知' : '清空已读通知'}
+                            {t(confirmClearType === 'all' ? 'notifications.clearAllTitle' : 'notifications.clearReadTitle')}
                         </DialogTitle>
                     </DialogHeader>
                     <DialogBody>
-                        <p className="text-sm text-muted-foreground">
-                            {confirmClearType === 'all'
-                                ? '此操作将删除所有通知（包括未读通知），且不可恢复。确定要继续吗？'
-                                : '此操作将删除所有已读通知，且不可恢复。确定要继续吗？'}
+                        <p className="text-sm text-muted-foreground break-words">
+                            {t(confirmClearType === 'all' ? 'notifications.clearAllDesc' : 'notifications.clearReadDesc')}
                         </p>
                     </DialogBody>
                     <DialogFooter>
@@ -490,7 +488,7 @@ const NotificationCenter: React.FC = () => {
                             disabled={clearing}
                         >
                             {clearing ? <Loader2 className="w-4 h-4 mr-2 animate-spin"/> : <Trash2 className="w-4 h-4 mr-2"/>}
-                            确认清空
+                            {t('notifications.clearConfirm')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -180,20 +180,20 @@ const NotificationBadge: React.FC = () => {
                         )}
                     </button>
                 </PopoverTrigger>
-                <PopoverContent className="w-80 p-0 shadow-lg rounded-xl overflow-hidden border border-border/60" align="end" sideOffset={8}>
-                    <div className="flex items-center justify-between px-4 py-2.5 border-b">
-                        <div className="flex items-center gap-2">
-                            <h3 className="font-semibold text-sm text-foreground">{t('notifications.title', 'Notifications')}</h3>
+                <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] p-0 shadow-lg rounded-xl overflow-hidden border border-border/60" align="end" sideOffset={8} collisionPadding={12}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b">
+                        <div className="flex min-w-0 items-center gap-2">
+                            <h3 className="min-w-0 truncate font-semibold text-sm text-foreground">{t('notifications.title', 'Notifications')}</h3>
                             {unreadCount > 0 && (
                                 <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                                     {unreadCount > 99 ? '99+' : unreadCount}
                                 </span>
                             )}
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
                             {unreadCount > 0 && (
                                 <button
-                                    className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium transition-colors px-2 py-1 rounded-md hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-50"
+                                    className="flex shrink-0 items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium transition-colors px-2 py-1 rounded-md hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-50"
                                     onClick={handleMarkAll}
                                     disabled={markingAll}
                                     title={t('notifications.markAllAsRead', 'Mark all as read')}
@@ -208,7 +208,7 @@ const NotificationBadge: React.FC = () => {
                             )}
                             {notifications.length > 0 && (
                                 <button
-                                    className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 font-medium transition-colors px-2 py-1 rounded-md hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50"
+                                    className="flex shrink-0 items-center gap-1 text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 font-medium transition-colors px-2 py-1 rounded-md hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50"
                                     onClick={() => setConfirmClearOpen(true)}
                                     disabled={clearing}
                                     title={t('notifications.clearAllTitle')}

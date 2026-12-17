@@ -759,11 +759,11 @@ export default function TranscodingStatus() {
                                         {showError && (
                                             <TableRow className="bg-red-50/30 border-b border-red-100">
                                                 <TableCell colSpan={6} className="px-6 py-4">
-                                                    <div className="bg-slate-900 rounded-lg p-4 font-mono text-xs text-red-400 overflow-x-auto max-h-48 overflow-y-auto">
+                                                    <div className="bg-slate-900 rounded-lg p-4 font-mono text-xs text-red-400 min-w-0 max-w-full max-h-48 overflow-y-auto overflow-x-hidden">
                                                         <p className="text-slate-400 font-bold mb-2 uppercase tracking-wider text-[10px]">
                                                             {t('admin.viewStacktrace', '错误堆栈')}:
                                                         </p>
-                                                        <pre className="whitespace-pre-wrap break-all">{task.error_message}</pre>
+                                                        <pre className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] min-w-0">{task.error_message}</pre>
                                                     </div>
                                                 </TableCell>
                                             </TableRow>
