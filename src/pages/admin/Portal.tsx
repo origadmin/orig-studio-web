@@ -45,6 +45,7 @@ import {adminCreativesApi, adminPlacementCreativesApi} from '@/lib/api/ads';
 import {mediaApi} from '@/lib/api/media';
 import type {Media} from '@/lib/api/media';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
+import SiteContentEditor from '@/components/admin/SiteContentEditor';
 
 export default function PortalConfigPage() {
     const {t} = useTranslation();
@@ -53,7 +54,7 @@ export default function PortalConfigPage() {
         const tab = params.get('tab');
         // 兼容旧tab名：ad-placements 和 ads 统一指向 ad-management
         if (tab === 'ad-placements' || tab === 'ads') return 'ad-management';
-        if (tab && ['navigation', 'banners', 'ad-management'].includes(tab)) return tab;
+        if (tab && ['site-content', 'navigation', 'banners', 'ad-management'].includes(tab)) return tab;
         return 'navigation';
     }, []);
     return (
@@ -80,6 +81,9 @@ export default function PortalConfigPage() {
 
             <Tabs defaultValue={defaultTab}>
                 <TabsList className="gap-8 border-b border-border bg-transparent h-auto p-0 rounded-none w-full justify-start mb-6">
+                    <TabsTrigger value="site-content" className="pb-3 px-1 border-b-2 flex items-center gap-2 text-sm font-semibold transition-colors rounded-none data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none border-transparent text-muted-foreground hover:text-foreground">
+                        <Layers className="w-4 h-4"/>{t('admin.siteContentTab', '站点内容')}
+                    </TabsTrigger>
                     <TabsTrigger value="navigation" className="pb-3 px-1 border-b-2 flex items-center gap-2 text-sm font-semibold transition-colors rounded-none data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none border-transparent text-muted-foreground hover:text-foreground">
                         <Navigation className="w-4 h-4"/>{t('admin.navigationTab')}
                     </TabsTrigger>
@@ -90,6 +94,9 @@ export default function PortalConfigPage() {
                         <Megaphone className="w-4 h-4"/>{t('admin.adManagementTab', '广告管理')}
                     </TabsTrigger>
                 </TabsList>
+                <TabsContent value="site-content">
+                    <SiteContentEditor sections={['identity', 'tagline', 'about', 'legal', 'homepage']}/>
+                </TabsContent>
                 <TabsContent value="navigation">
                     <NavigationTab/>
                 </TabsContent>
@@ -335,6 +342,13 @@ const NavigationTab: React.FC = () => {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            <div className="pt-6 border-t mt-6 space-y-4" data-testid="footer-nav-section">
+                <div className="text-xs text-muted-foreground leading-relaxed">
+                    {t('admin.siteContent.footerManagedHere', '顶部导航与页脚导航统一在此页维护：上方为顶部导航，下方为页脚导航。')}
+                </div>
+                <SiteContentEditor sections={['footer']}/>
+            </div>
         </>
     );
 };

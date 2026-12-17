@@ -56,7 +56,6 @@ import {settingsApi, type SettingsMap} from '@/lib/api/system';
 import {api} from '@/lib/request';
 import {useQueryClient} from '@tanstack/react-query';
 import {ImageUploadField} from '@/components/upload/ImageUploadField';
-import BrandingContentTab, {type BrandingFormValues} from '@/components/admin/BrandingContentTab';
 import {ThemeSwitcher} from '@/themes';
 import {Button} from '@/components/ui/button';
 import {Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter} from '@/components/ui/card';
@@ -73,7 +72,7 @@ import {Progress} from '@/components/ui/progress';
 import {Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator} from '@/components/ui/breadcrumb';
 import {Link} from '@tanstack/react-router';
 
-interface FormData extends BrandingFormValues {
+interface FormData {
     site_name: string;
     site_description: string;
     site_logo_url: string;
@@ -123,7 +122,6 @@ interface FormData extends BrandingFormValues {
     module_articles: boolean;
     module_videos: boolean;
     module_music: boolean;
-    homepage_layout: string;
     // Feature flags for admin menu visibility
     feature_articles: boolean;
     feature_comments: boolean;
@@ -165,7 +163,7 @@ interface SystemInfo {
     uptime: string;
     totalMemory: string;
     usedMemory: string;
-    cpuUsage: string;
+    cpuUsage: number;
     memoryUsage: number;
     numCPU: number;
     numGoroutine: number;
@@ -211,17 +209,6 @@ const defaultFormData: FormData = {
     site_name: '',
     site_description: '',
     site_logo_url: '',
-    // BR-7 branding fields — empty means "fall back to built-in default content"
-    site_favicon_url: '',
-    site_tagline: '',
-    site_copyright: '',
-    footer_groups: '',
-    footer_social: '',
-    about_title: '',
-    about_description: '',
-    legal_terms_content: '',
-    legal_privacy_content: '',
-    legal_cookies_content: '',
     base_urls: [],
     primary_url: '',
     allow_registration: 'true',
@@ -268,7 +255,6 @@ const defaultFormData: FormData = {
     module_articles: true,
     module_videos: true,
     module_music: false,
-    homepage_layout: 'auto',
     // Feature flags - only enabled features default to true, unimplemented features default to false
     feature_articles: false,
     feature_comments: true,
@@ -285,7 +271,6 @@ const defaultFormData: FormData = {
 
 const tabs = [
     {id: 'general', labelKey: 'settings.tabs.general'},
-    {id: 'content', labelKey: 'settings.tabs.content'},
     {id: 'storage', labelKey: 'settings.tabs.storage'},
     {id: 'media', labelKey: 'settings.tabs.media'},
     {id: 'email', labelKey: 'settings.tabs.email'},
@@ -313,6 +298,8 @@ const Settings: React.FC = () => {
     const [activeTab, setActiveTab] = useState('general');
     const [formData, setFormData] = useState<FormData>(defaultFormData);
     const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
+    // BUG-484: a failed probe must show an explicit error state, never fake data.
+    const [systemInfoError, setSystemInfoError] = useState(false);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
@@ -370,17 +357,6 @@ const Settings: React.FC = () => {
                 site_name: getVal('site_name') || prev.site_name,
                 site_description: getVal('site_description') || prev.site_description,
                 site_logo_url: getVal('site_logo_url') || prev.site_logo_url,
-                // BR-7 branding fields (防御式：空值保留空串 → 前端回退默认内容)
-                site_favicon_url: getVal('site_favicon_url'),
-                site_tagline: getVal('site_tagline'),
-                site_copyright: getVal('site_copyright'),
-                footer_groups: getVal('footer_groups'),
-                footer_social: getVal('footer_social'),
-                about_title: getVal('about_title'),
-                about_description: getVal('about_description'),
-                legal_terms_content: getVal('legal_terms_content'),
-                legal_privacy_content: getVal('legal_privacy_content'),
-                legal_cookies_content: getVal('legal_cookies_content'),
                 base_urls: parseBaseUrls(getVal('base_urls')),
                 primary_url: getVal('primary_url') || prev.primary_url,
                 allow_registration: getVal('allow_registration') || prev.allow_registration,
@@ -426,7 +402,6 @@ const Settings: React.FC = () => {
                 module_articles: getVal('module_articles') === 'true',
                 module_videos: getVal('module_videos') === 'true',
                 module_music: getVal('module_music') === 'true',
-                homepage_layout: getVal('homepage_layout') || prev.homepage_layout,
                 // Feature flags - implemented features default to true (opt-out), unimplemented default to false (opt-in)
                 feature_articles: getVal('feature_articles') === 'true',
                 feature_comments: getVal('feature_comments') !== 'false',
@@ -453,10 +428,20 @@ const Settings: React.FC = () => {
         try {
             const info = await api.get<SystemInfo>('/admin/settings/info');
             setSystemInfo(info);
+            setSystemInfoError(false);
         } catch (error) {
             console.error('Failed to fetch system info:', error);
             setSystemInfo(null);
+            setSystemInfoError(true);
         }
+    };
+
+    // BUG-484: never render a value that did not come from /admin/settings/info.
+    const measured = (value: string | number | undefined | null): string => {
+        if (value === undefined || value === null || value === '') {
+            return t('settings.common.notAvailable', '无数据');
+        }
+        return String(value);
     };
 
     // BUG-313: runtime truth from the media process (env-derived config the
@@ -578,17 +563,8 @@ const Settings: React.FC = () => {
                 site_name: formData.site_name,
                 site_description: formData.site_description,
                 site_logo_url: formData.site_logo_url,
-                // BR-7 branding fields
-                site_favicon_url: formData.site_favicon_url,
-                site_tagline: formData.site_tagline,
-                site_copyright: formData.site_copyright,
-                footer_groups: formData.footer_groups,
-                footer_social: formData.footer_social,
-                about_title: formData.about_title,
-                about_description: formData.about_description,
-                legal_terms_content: formData.legal_terms_content,
-                legal_privacy_content: formData.legal_privacy_content,
-                legal_cookies_content: formData.legal_cookies_content,
+                // BUG-483: BR-7 site-presentation keys are owned exclusively by
+                // Portal > Site Content / Navigation. Settings must not write them.
                 base_urls: JSON.stringify(formData.base_urls.filter(u => u.trim())),
                 primary_url: formData.primary_url,
                 allow_registration: formData.allow_registration,
@@ -648,7 +624,6 @@ const Settings: React.FC = () => {
                 feature_payment: String(formData.feature_payment),
                 feature_promotion: String(formData.feature_promotion),
                 feature_ads: String(formData.feature_ads),
-                homepage_layout: formData.homepage_layout,
             };
             await settingsApi.update({settings});
             // BUG-232: portal-config is read with a 5min staleTime; invalidate so
@@ -919,31 +894,8 @@ const Settings: React.FC = () => {
 
                             {/* Right Column (4/12) */}
                             <div className="col-span-12 lg:col-span-4 space-y-8">
-                                {/* API Consumption */}
-                                <Card>
-                                    <CardHeader className="pb-2">
-                                        <CardTitle className="flex items-center justify-between text-base">
-                                            {t('settings.apiConsumption.title', 'API Consumption')}
-                                            <span className="font-mono text-primary text-sm">75.2%</span>
-                                        </CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="space-y-5">
-                                        <Progress value={75.2} className="h-3"/>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{t('settings.apiConsumption.currentCycle', 'Current Cycle')}</p>
-                                                <p className="font-mono text-sm text-foreground">3.8M / 5M</p>
-                                            </div>
-                                            <div className="text-right">
-                                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{t('settings.apiConsumption.resetsIn', 'Resets In')}</p>
-                                                <p className="font-mono text-sm text-foreground">12d 4h</p>
-                                            </div>
-                                        </div>
-                                        <Button variant="outline" className="w-full text-[13px]">
-                                            {t('settings.apiConsumption.upgradeQuota', 'Upgrade Quota')}
-                                        </Button>
-                                    </CardContent>
-                                </Card>
+                                {/* BUG-484: the former API-consumption card had no data
+                                    source — removed. */}
 
                                 {/* System Snapshot */}
                                 <Card>
@@ -951,61 +903,36 @@ const Settings: React.FC = () => {
                                         <CardTitle className="text-base">{t('settings.systemSnapshot.title', 'System Snapshot')}</CardTitle>
                                     </CardHeader>
                                     <CardContent className="space-y-3">
+                                        {systemInfoError && (
+                                            <p className="text-xs text-destructive" data-testid="system-info-error">
+                                                {t('settings.common.loadFailed', '系统信息加载失败')}
+                                            </p>
+                                        )}
                                         <div className="flex justify-between items-center py-2 border-b border-border">
                                             <span className="text-xs text-muted-foreground">{t('settings.systemSnapshot.runtime', 'Runtime')}</span>
-                                            <span className="font-mono text-xs text-success">{systemInfo?.goVersion || 'Go 1.22.3'}</span>
+                                            <span className="font-mono text-xs text-success">{measured(systemInfo?.goVersion)}</span>
                                         </div>
                                         <div className="flex justify-between items-center py-2 border-b border-border">
                                             <span className="text-xs text-muted-foreground">{t('settings.systemSnapshot.database', 'Database')}</span>
-                                            <span className="font-mono text-xs text-card-foreground">{systemInfo?.database || 'PostgreSQL 16.2'}</span>
-                                        </div>
-                                        <div className="flex justify-between items-center py-2 border-b border-border">
-                                            <span className="text-xs text-muted-foreground">{t('settings.systemSnapshot.cache', 'Cache')}</span>
-                                            <span className="font-mono text-xs text-card-foreground">Redis 7.2 Cloud</span>
+                                            <span className="font-mono text-xs text-card-foreground">{measured(systemInfo?.database)}</span>
                                         </div>
                                         <div className="flex justify-between items-center py-2">
-                                            <span className="text-xs text-muted-foreground">{t('settings.systemSnapshot.buildDate', 'Build Date')}</span>
-                                            <span className="font-mono text-xs text-card-foreground">2024-05-18.02a</span>
+                                            <span className="text-xs text-muted-foreground">{t('settings.systemSnapshot.version', 'Version')}</span>
+                                            <span className="font-mono text-xs text-card-foreground">{measured(systemInfo?.version)}</span>
                                         </div>
-                                        <Button className="w-full text-[13px] mt-2">
+                                        <Button className="w-full text-[13px] mt-2" onClick={() => {
+                                            navigator.clipboard?.writeText(JSON.stringify(systemInfo ?? {}, null, 2));
+                                        }}>
                                             <Download className="w-4 h-4"/>
                                             {t('settings.systemSnapshot.exportJson', 'Export Config JSON')}
                                         </Button>
                                     </CardContent>
                                 </Card>
 
-                                {/* Security Alert */}
-                                <div className="bg-destructive/8 border border-destructive/20 rounded-lg p-4 flex items-start gap-4">
-                                    <ShieldAlert className="w-5 h-5 text-destructive/70 mt-0.5 flex-shrink-0"/>
-                                    <div>
-                                        <p className="text-sm font-semibold text-destructive/80">{t('settings.securityAlert.title', 'Unprotected API Endpoint')}</p>
-                                        <p className="text-xs text-destructive/70 mt-1 leading-relaxed">{t('settings.securityAlert.desc', 'External webhook receiver')} <code className="font-mono bg-destructive/15 px-1 rounded">/v1/hooks/stripe</code> {t('settings.securityAlert.desc2', 'has no signature verification enabled.')}</p>
-                                        <Button variant="link" className="mt-2 p-0 h-auto text-xs font-bold text-foreground hover:underline">
-                                            {t('settings.securityAlert.fix', 'Fix Vulnerability')}
-                                        </Button>
-                                    </div>
-                                </div>
+                                {/* BUG-484: the fabricated unprotected-webhook alert
+                                    had no scan endpoint — removed. */}
                             </div>
                         </div>
-                    </TabsContent>
-
-                    {/* ===== Tab: Site Content (BR-7 / 14-DESIGN) ===== */}
-                    <TabsContent value="content">
-                        <BrandingContentTab
-                            values={{
-                                site_favicon_url: formData.site_favicon_url,
-                                site_tagline: formData.site_tagline,
-                                site_copyright: formData.site_copyright,
-                                footer_groups: formData.footer_groups,
-                                footer_social: formData.footer_social,
-                                about_title: formData.about_title,
-                                about_description: formData.about_description,
-                                legal_terms_content: formData.legal_terms_content,
-                                legal_privacy_content: formData.legal_privacy_content,
-                                legal_cookies_content: formData.legal_cookies_content,
-                            }}
-                            onChange={(field, value) => handleInputChange(field, value)}
-                        />
                     </TabsContent>
 
                     {/* ===== Tab: Storage ===== */}
@@ -1067,7 +994,7 @@ const Settings: React.FC = () => {
                                             {!storageEffective.in_sync && (
                                                 <p className="text-xs font-semibold text-amber-600">
                                                     {t('settings.storage.driftDetail', '设置表中的 storage_type=')}
-                                                    <code className="font-mono">{storageEffective.desired.storage_type || '（空）'}</code>
+                                                    <code className="font-mono">{measured(storageEffective.desired.storage_type)}</code>
                                                     {t('settings.storage.driftHint', '与运行时不一致，重启后按表值生效')}
                                                 </p>
                                             )}                                        </CardContent>
@@ -1796,44 +1723,11 @@ const Settings: React.FC = () => {
 
                             {/* Right Column (8/12) */}
                             <div className="col-span-12 lg:col-span-8">
-                                <h3 className="text-sm font-semibold text-foreground mb-6">{t('settings.modules.homepageLayout', 'Homepage Layout Selection')}</h3>
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                    <div
-                                        className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                                            formData.homepage_layout === 'auto'
-                                                ? 'border-primary bg-primary/5'
-                                                : 'border-border bg-card hover:border-border'
-                                        }`}
-                                        onClick={() => handleInputChange('homepage_layout', 'auto')}
-                                    >
-                                        <LayoutGrid className={`w-5 h-5 mb-2 ${formData.homepage_layout === 'auto' ? 'text-primary' : 'text-muted-foreground'}`}/>
-                                        <p className="text-sm font-semibold text-foreground">{t('settings.modules.mixedMode', 'Mixed Mode')}</p>
-                                        <p className="text-[11px] text-muted-foreground mt-1">{t('settings.modules.mixedModeDesc', 'Recommended for general content delivery.')}</p>
-                                    </div>
-                                    <div
-                                        className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                                            formData.homepage_layout === 'video'
-                                                ? 'border-primary bg-primary/5'
-                                                : 'border-border bg-card hover:border-border'
-                                        }`}
-                                        onClick={() => handleInputChange('homepage_layout', 'video')}
-                                    >
-                                        <Film className={`w-5 h-5 mb-2 ${formData.homepage_layout === 'video' ? 'text-primary' : 'text-muted-foreground'}`}/>
-                                        <p className="text-sm font-semibold text-foreground">{t('settings.modules.videoFocus', 'Video Focus')}</p>
-                                        <p className="text-[11px] text-muted-foreground mt-1">{t('settings.modules.videoFocusDesc', 'Cinema-style portal with hero slider.')}</p>
-                                    </div>
-                                    <div
-                                        className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                                            formData.homepage_layout === 'editorial'
-                                                ? 'border-primary bg-primary/5'
-                                                : 'border-border bg-card hover:border-border'
-                                        }`}
-                                        onClick={() => handleInputChange('homepage_layout', 'editorial')}
-                                    >
-                                        <BookOpen className={`w-5 h-5 mb-2 ${formData.homepage_layout === 'editorial' ? 'text-primary' : 'text-muted-foreground'}`}/>
-                                        <p className="text-sm font-semibold text-foreground">{t('settings.modules.editorial', 'Editorial')}</p>
-                                        <p className="text-[11px] text-muted-foreground mt-1">{t('settings.modules.editorialDesc', 'Clean typography for long-form reading.')}</p>
-                                    </div>
+                                <div className="mb-6 p-4 rounded-lg bg-muted/50 border text-xs text-muted-foreground leading-relaxed" data-testid="modules-homepage-moved">
+                                    {t('settings.modules.homepageMoved', '首页布局与站点内容已迁移到门户配置的「站点内容」。')}{' '}
+                                    <a href="/admin/portal?tab=site-content" className="text-primary hover:underline">
+                                        {t('settings.modules.openSiteContent', '前往站点内容')}
+                                    </a>
                                 </div>
 
                                 {/* Content Modules Toggle */}
@@ -1991,182 +1885,116 @@ const Settings: React.FC = () => {
                     {/* ===== Tab: System ===== */}
                     <TabsContent value="system">
                         <div className="space-y-8">
-                            {/* 4 Stat Cards Row */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <Card>
-                                    <CardContent className="p-6">
-                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4">Memory Usage</p>
-                                        <div className="flex items-end justify-between mb-4">
-                                            <h4 className="text-2xl font-bold text-foreground">
-                                                {systemInfo?.usedMemory ? parseFloat(systemInfo.usedMemory).toFixed(1) : '4.2'}
-                                                <span className="text-base text-muted-foreground ml-1 font-normal">GB</span>
-                                            </h4>
-                                            <span className="text-emerald-600 text-xs font-mono">+12%</span>
-                                        </div>
-                                        <Progress value={systemInfo?.memoryUsage || 42} className="h-2"/>
+                            {/* BUG-484: only measured values from /admin/settings/info. */}
+                            {systemInfoError && (
+                                <Card className="border-destructive/30" data-testid="system-info-error-panel">
+                                    <CardHeader>
+                                        <CardTitle className="text-base text-destructive">
+                                            {t('settings.common.loadFailed', '系统信息加载失败')}
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-3">
+                                        <p className="text-sm text-muted-foreground">
+                                            {t('settings.common.loadFailedDesc', '未显示任何替代数值。')}
+                                        </p>
+                                        <Button variant="outline" size="sm" onClick={fetchSystemInfo}>
+                                            {t('settings.common.retry', '重试')}
+                                        </Button>
                                     </CardContent>
                                 </Card>
-                                <Card>
-                                    <CardContent className="p-6">
-                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4">CPU Load</p>
-                                        <div className="flex items-end justify-between mb-4">
-                                            <h4 className="text-2xl font-bold text-foreground">
-                                                {systemInfo?.cpuUsage ? parseInt(systemInfo.cpuUsage) : '18'}
-                                                <span className="text-base text-muted-foreground ml-1 font-normal">%</span>
+                            )}
+                            {!systemInfoError && (
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4" data-testid="system-measured-cards">
+                                    <Card>
+                                        <CardContent className="p-6">
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4">
+                                                {t('settings.systemInfo.memoryUsage', 'Memory Usage')}
+                                            </p>
+                                            <h4 className="text-2xl font-bold text-foreground" data-testid="system-used-memory">
+                                                {measured(systemInfo?.usedMemory)}
                                             </h4>
-                                            <span className="text-muted-foreground text-xs font-mono">-2%</span>
-                                        </div>
-                                        <Progress value={systemInfo?.cpuUsage ? parseInt(systemInfo.cpuUsage) : 18} className="h-2"/>
-                                    </CardContent>
-                                </Card>
-                                <Card>
-                                    <CardContent className="p-6">
-                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4">Active GoRoutines</p>
-                                        <div className="flex items-end justify-between mb-4">
-                                            <h4 className="text-2xl font-bold text-foreground">
-                                                {systemInfo?.numGoroutine?.toLocaleString() || '1,402'}
+                                            <Progress value={Math.min(100, Math.max(0, Number(systemInfo?.memoryUsage ?? 0)))} className="h-2 mt-4"/>
+                                        </CardContent>
+                                    </Card>
+                                    <Card>
+                                        <CardContent className="p-6">
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4">
+                                                {t('settings.systemInfo.goroutines', 'Goroutines')}
+                                            </p>
+                                            <h4 className="text-2xl font-bold text-foreground" data-testid="system-goroutines">
+                                                {measured(systemInfo?.numGoroutine)}
                                             </h4>
-                                            <span className="text-red-500 text-xs font-mono">+84</span>
-                                        </div>
-                                        <Progress value={65} className="h-2"/>
-                                    </CardContent>
-                                </Card>
-                                <Card>
-                                    <CardContent className="p-6">
-                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4">Disk I/O</p>
-                                        <div className="flex items-end justify-between mb-4">
-                                            <h4 className="text-2xl font-bold text-foreground">
-                                                240
-                                                <span className="text-base text-muted-foreground ml-1 font-normal">MB/s</span>
+                                        </CardContent>
+                                    </Card>
+                                    <Card>
+                                        <CardContent className="p-6">
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4">
+                                                {t('settings.systemInfo.cpus', 'CPUs')}
+                                            </p>
+                                            <h4 className="text-2xl font-bold text-foreground" data-testid="system-cpus">
+                                                {measured(systemInfo?.numCPU)}
                                             </h4>
-                                            <span className="text-emerald-600 text-xs font-mono">Steady</span>
-                                        </div>
-                                        <Progress value={32} className="h-2"/>
-                                    </CardContent>
-                                </Card>
-                            </div>
+                                        </CardContent>
+                                    </Card>
+                                </div>
+                            )}
 
-                            {/* Server Information (3-column grid) */}
-                            {systemInfo && (
-                                <Card className="overflow-hidden">
+                            {/* Server Information — measured fields only. BUG-484:
+                                the fabricated process table was removed (no endpoint
+                                supplies process data). */}
+                            {systemInfo && !systemInfoError && (
+                                <Card className="overflow-hidden" data-testid="server-information">
                                     <CardHeader className="border-b border-border">
-                                        <CardTitle>Server Information</CardTitle>
+                                        <CardTitle>{t('settings.systemInfo.serverInfo', 'Server Information')}</CardTitle>
                                     </CardHeader>
                                     <CardContent className="p-0">
                                         <div className="grid grid-cols-1 md:grid-cols-3">
                                             <div className="p-6 border-r border-border space-y-4">
                                                 <div className="flex justify-between">
-                                                    <span className="text-xs text-muted-foreground">{b.siteName}</span>
-                                                    <span className="font-mono text-xs text-foreground">{systemInfo.version || 'v2.4.1-enterprise'}</span>
+                                                    <span className="text-xs text-muted-foreground">{t('settings.systemInfo.version', 'Version')}</span>
+                                                    <span className="font-mono text-xs text-foreground">{measured(systemInfo.version)}</span>
                                                 </div>
                                                 <div className="flex justify-between">
-                                                    <span className="text-xs text-muted-foreground">Go Runtime</span>
-                                                    <span className="font-mono text-xs text-foreground">{systemInfo.goVersion || 'go1.22.3'}</span>
+                                                    <span className="text-xs text-muted-foreground">{t('settings.systemInfo.goRuntime', 'Go Runtime')}</span>
+                                                    <span className="font-mono text-xs text-foreground">{measured(systemInfo.goVersion)}</span>
                                                 </div>
                                                 <div className="flex justify-between">
-                                                    <span className="text-xs text-muted-foreground">OS Architecture</span>
-                                                    <span className="font-mono text-xs text-foreground">{systemInfo.os || 'linux/amd64'}</span>
+                                                    <span className="text-xs text-muted-foreground">{t('settings.systemInfo.osArch', 'OS Architecture')}</span>
+                                                    <span className="font-mono text-xs text-foreground">{measured(systemInfo.os)}</span>
                                                 </div>
                                             </div>
                                             <div className="p-6 border-r border-border space-y-4">
                                                 <div className="flex justify-between">
-                                                    <span className="text-xs text-muted-foreground">System Uptime</span>
-                                                    <span className="font-mono text-xs text-foreground">{systemInfo.uptime || '14d 2h 11m'}</span>
+                                                    <span className="text-xs text-muted-foreground">{t('settings.systemInfo.uptime', 'Uptime')}</span>
+                                                    <span className="font-mono text-xs text-foreground">{measured(systemInfo.uptime)}</span>
                                                 </div>
                                                 <div className="flex justify-between">
-                                                    <span className="text-xs text-muted-foreground">Total Memory</span>
-                                                    <span className="font-mono text-xs text-foreground">{systemInfo.totalMemory || '-'}</span>
+                                                    <span className="text-xs text-muted-foreground">{t('settings.systemInfo.totalMemory', 'Total Memory')}</span>
+                                                    <span className="font-mono text-xs text-foreground">{measured(systemInfo.totalMemory)}</span>
                                                 </div>
                                                 <div className="flex justify-between">
-                                                    <span className="text-xs text-muted-foreground">CPUs</span>
-                                                    <span className="font-mono text-xs text-foreground">{systemInfo.numCPU || '-'}</span>
+                                                    <span className="text-xs text-muted-foreground">{t('settings.systemInfo.cpus', 'CPUs')}</span>
+                                                    <span className="font-mono text-xs text-foreground">{measured(systemInfo.numCPU)}</span>
                                                 </div>
                                             </div>
                                             <div className="p-6 space-y-4">
                                                 <div className="flex justify-between">
-                                                    <span className="text-xs text-muted-foreground">Goroutines</span>
-                                                    <span className="font-mono text-xs text-foreground">{systemInfo.numGoroutine || '-'}</span>
+                                                    <span className="text-xs text-muted-foreground">{t('settings.systemInfo.goroutines', 'Goroutines')}</span>
+                                                    <span className="font-mono text-xs text-foreground">{measured(systemInfo.numGoroutine)}</span>
                                                 </div>
                                                 <div className="flex justify-between">
-                                                    <span className="text-xs text-muted-foreground">Database</span>
-                                                    <span className="font-mono text-xs text-foreground">{systemInfo.database || '-'}</span>
+                                                    <span className="text-xs text-muted-foreground">{t('settings.systemSnapshot.database', 'Database')}</span>
+                                                    <span className="font-mono text-xs text-foreground">{measured(systemInfo.database)}</span>
                                                 </div>
                                                 <div className="flex justify-between">
-                                                    <span className="text-xs text-muted-foreground">Used Memory</span>
-                                                    <span className="font-mono text-xs text-foreground">{systemInfo.usedMemory || '-'}</span>
+                                                    <span className="text-xs text-muted-foreground">{t('settings.systemInfo.usedMemory', 'Used Memory')}</span>
+                                                    <span className="font-mono text-xs text-foreground">{measured(systemInfo.usedMemory)}</span>
                                                 </div>
                                             </div>
                                         </div>
                                     </CardContent>
                                 </Card>
                             )}
-
-                            {/* Active System Processes */}
-                            <Card className="overflow-hidden">
-                                <CardHeader className="border-b border-border">
-                                    <CardTitle>Active System Processes</CardTitle>
-                                </CardHeader>
-                                <CardContent className="p-0">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">PROCESS ID</TableHead>
-                                                <TableHead className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">SERVICE</TableHead>
-                                                <TableHead className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">STATUS</TableHead>
-                                                <TableHead className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">MEMORY</TableHead>
-                                                <TableHead className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground text-right"></TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            <TableRow>
-                                                <TableCell className="px-6 py-4 font-mono text-xs text-muted-foreground">81920</TableCell>
-                                                <TableCell className="px-6 py-4 text-sm font-semibold text-card-foreground">Media-Worker-A1</TableCell>
-                                                <TableCell className="px-6 py-4">
-                                                    <Badge variant="soft-success">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>RUNNING
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="px-6 py-4 font-mono text-xs text-muted-foreground">1,024 MB</TableCell>
-                                                <TableCell className="px-6 py-4 text-right">
-                                                    <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-red-600 hover:bg-red-50">
-                                                        <XCircle className="w-4 h-4"/>
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                            <TableRow>
-                                                <TableCell className="px-6 py-4 font-mono text-xs text-muted-foreground">44211</TableCell>
-                                                <TableCell className="px-6 py-4 text-sm font-semibold text-card-foreground">Distribution-Edge-UK</TableCell>
-                                                <TableCell className="px-6 py-4">
-                                                    <Badge variant="soft-success">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>RUNNING
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="px-6 py-4 font-mono text-xs text-muted-foreground">512 MB</TableCell>
-                                                <TableCell className="px-6 py-4 text-right">
-                                                    <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-red-600 hover:bg-red-50">
-                                                        <XCircle className="w-4 h-4"/>
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                            <TableRow>
-                                                <TableCell className="px-6 py-4 font-mono text-xs text-muted-foreground">09212</TableCell>
-                                                <TableCell className="px-6 py-4 text-sm font-semibold text-card-foreground">Ingest-Proxy-Service</TableCell>
-                                                <TableCell className="px-6 py-4">
-                                                    <Badge variant="soft-neutral">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mr-1.5"></span>IDLE
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="px-6 py-4 font-mono text-xs text-muted-foreground">256 MB</TableCell>
-                                                <TableCell className="px-6 py-4 text-right">
-                                                    <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-red-600 hover:bg-red-50">
-                                                        <XCircle className="w-4 h-4"/>
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        </TableBody>
-                                    </Table>
-                                </CardContent>
-                            </Card>
                         </div>
                     </TabsContent>
                 </div>

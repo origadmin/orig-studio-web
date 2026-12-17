@@ -24,14 +24,16 @@ const AboutPage = () => {
         <div className="space-y-8">
             <div className="flex items-center gap-3">
                 <Layers size={24} className="text-primary"/>
-                <h1 className="text-2xl font-bold text-foreground">{b.aboutTitle || b.siteName}</h1>
+                <h1 className="text-2xl font-bold text-foreground" data-testid="about-title">
+                    {b.aboutTitle || b.siteName || t('common.notConfigured', '尚未配置内容')}
+                </h1>
             </div>
 
             <div className="bg-card rounded-lg border border-border p-8 space-y-6">
                 <div>
                     <h2 className="text-xl font-bold text-foreground mb-3">{t('about.whatIs', {siteName: b.siteName})}</h2>
-                    <p className="text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
-                        {b.aboutDescription}
+                    <p className="text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap" data-testid="about-description">
+                        {b.aboutDescription || t('common.notConfigured', '尚未配置内容')}
                     </p>
                 </div>
 

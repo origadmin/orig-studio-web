@@ -95,7 +95,8 @@
     "backToHome": "ホームに戻る",
     "draft": "下書き",
     "published": "公開済み",
-    "publishedOn": "公開日"
+    "publishedOn": "公開日",
+    "notConfigured": "未設定"
   },
   "nav": {
     "home": "ホーム",
@@ -1522,7 +1523,18 @@
     "topLevelCategories": "トップレベルカテゴリ",
     "totalArticles": "記事総数",
     "visibleInNav": "ポータルナビゲーションに表示",
-    "workflow": "ワークフロー"
+    "workflow": "ワークフロー",
+    "siteContentTab": "サイトコンテンツ",
+    "siteContent": {
+      "saved": "サイトコンテンツを保存しました",
+      "saveFailed": "サイトコンテンツの保存に失敗しました",
+      "loadFailed": "サイトコンテンツを読み込めませんでした",
+      "loadFailedDesc": "設定を読み込めないため、代替内容は表示しません。",
+      "save": "保存",
+      "homepageLayout": "ホームレイアウト",
+      "notConfigured": "未設定",
+      "footerManagedHere": "上部ナビゲーションとフッターナビゲーションは両方ここで管理します（上が上部、下がフッター）。"
+    }
   },
   "settings": {
     "title": "システム設定",
@@ -1773,7 +1785,8 @@
       "database": "データベース",
       "cache": "キャッシュ",
       "buildDate": "ビルド日",
-      "exportJson": "設定 JSON をエクスポート"
+      "exportJson": "設定 JSON をエクスポート",
+      "version": "バージョン"
     },
     "securityAlert": {
       "title": "保護されていない API エンドポイント",
@@ -1899,7 +1912,9 @@
       "videosModuleDesc": "動画のアップロードと再生を有効にします。",
       "musicModule": "音楽モジュール",
       "musicModuleDesc": "音楽ストリーミングを有効にします。",
-      "purpose": "モジュールの切り替えはバックエンド API アクセスを制御します。無効にすると記事 / 動画 / 音楽 API がブロックされます。"
+      "purpose": "モジュールの切り替えはバックエンド API アクセスを制御します。無効にすると記事 / 動画 / 音楽 API がブロックされます。",
+      "homepageMoved": "ホームレイアウトとサイトコンテンツはポータル設定の「サイトコンテンツ」に移行しました。",
+      "openSiteContent": "サイトコンテンツを開く"
     },
     "features": {
       "coreAlwaysEnabled": "コア機能（常時有効）",
@@ -1983,6 +1998,23 @@
       "terms": "利用規約",
       "privacy": "プライバシー",
       "cookies": "Cookie ポリシー"
+    },
+    "common": {
+      "notAvailable": "データなし",
+      "loadFailed": "システム情報を読み込めませんでした",
+      "loadFailedDesc": "代替値は表示しません。",
+      "retry": "再試行"
+    },
+    "systemInfo": {
+      "memoryUsage": "メモリ使用量",
+      "goroutines": "ゴルーチン数",
+      "cpus": "CPU 数",
+      "serverInfo": "サーバー情報",
+      "goRuntime": "Go ランタイム",
+      "osArch": "OS / アーキテクチャ",
+      "uptime": "稼働時間",
+      "totalMemory": "合計メモリ",
+      "usedMemory": "使用メモリ"
     }
   },
   "theme": {

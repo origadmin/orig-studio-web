@@ -109,7 +109,8 @@
     "channel": "Channels",
     "openInNew": "Open in new tab",
     "copy": "Copy",
-    "watchNow": "Watch Now"
+    "watchNow": "Watch Now",
+    "notConfigured": "Not configured"
   },
   "nav": {
     "home": "Home",
@@ -1981,7 +1982,18 @@
     "manageArticlesDesc": "Manage, edit and publish your studio content across all distribution channels.",
     "tasks": "Tasks",
     "lastSavedAgo": "Last saved {{time}} ago",
-    "deleteDrmPolicyConfirm": "Are you sure you want to delete this DRM policy? This action cannot be undone."
+    "deleteDrmPolicyConfirm": "Are you sure you want to delete this DRM policy? This action cannot be undone.",
+    "siteContentTab": "Site Content",
+    "siteContent": {
+      "saved": "Site content saved",
+      "saveFailed": "Failed to save site content",
+      "loadFailed": "Failed to load site content",
+      "loadFailedDesc": "Configuration could not be read; no replacement content is shown.",
+      "save": "Save",
+      "homepageLayout": "Homepage Layout",
+      "notConfigured": "Not configured",
+      "footerManagedHere": "Header and footer navigation are both managed here: header above, footer below."
+    }
   },
   "settings": {
     "title": "System Settings",
@@ -2232,7 +2244,8 @@
       "database": "Database",
       "cache": "Cache",
       "buildDate": "Build Date",
-      "exportJson": "Export Config JSON"
+      "exportJson": "Export Config JSON",
+      "version": "Version"
     },
     "securityAlert": {
       "title": "Unprotected API Endpoint",
@@ -2382,7 +2395,9 @@
       "videosModuleDesc": "Enable video upload and playback.",
       "musicModule": "Music Module",
       "musicModuleDesc": "Enable music streaming.",
-      "purpose": "Module toggles control backend API access: disabling one blocks its article / video / music APIs."
+      "purpose": "Module toggles control backend API access: disabling one blocks its article / video / music APIs.",
+      "homepageMoved": "Homepage layout and site content moved to Portal > Site Content.",
+      "openSiteContent": "Open Site Content"
     },
     "features": {
       "coreAlwaysEnabled": "Core Features (Always Enabled)",
@@ -2470,6 +2485,23 @@
       "terms": "Terms",
       "privacy": "Privacy",
       "cookies": "Cookies"
+    },
+    "common": {
+      "notAvailable": "No data",
+      "loadFailed": "System information failed to load",
+      "loadFailedDesc": "No substitute values are shown.",
+      "retry": "Retry"
+    },
+    "systemInfo": {
+      "memoryUsage": "Memory Usage",
+      "goroutines": "Goroutines",
+      "cpus": "CPUs",
+      "serverInfo": "Server Information",
+      "goRuntime": "Go Runtime",
+      "osArch": "OS / Architecture",
+      "uptime": "Uptime",
+      "totalMemory": "Total Memory",
+      "usedMemory": "Used Memory"
     }
   },
   "theme": {

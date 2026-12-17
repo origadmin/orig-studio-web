@@ -109,7 +109,8 @@
     "channel": "频道",
     "openInNew": "在新标签页打开",
     "copy": "复制",
-    "watchNow": "立即观看"
+    "watchNow": "立即观看",
+    "notConfigured": "尚未配置内容"
   },
   "nav": {
     "home": "主页",
@@ -2041,7 +2042,18 @@
     "manageArticlesDesc": "在所有分发渠道中管理、编辑和发布您的内容。",
     "tasks": "任务",
     "lastSavedAgo": "{{time}}前保存",
-    "deleteDrmPolicyConfirm": "确定要删除此 DRM 策略吗？此操作无法撤销。"
+    "deleteDrmPolicyConfirm": "确定要删除此 DRM 策略吗？此操作无法撤销。",
+    "siteContentTab": "站点内容",
+    "siteContent": {
+      "saved": "站点内容已保存",
+      "saveFailed": "站点内容保存失败",
+      "loadFailed": "站点内容加载失败",
+      "loadFailedDesc": "无法读取配置，未显示任何替代内容。",
+      "save": "保存",
+      "homepageLayout": "首页布局",
+      "notConfigured": "未配置",
+      "footerManagedHere": "顶部导航与页脚导航统一在此页维护：上方为顶部导航，下方为页脚导航。"
+    }
   },
   "settings": {
     "title": "系统设置",
@@ -2292,7 +2304,8 @@
       "database": "数据库",
       "cache": "缓存",
       "buildDate": "构建日期",
-      "exportJson": "导出配置 JSON"
+      "exportJson": "导出配置 JSON",
+      "version": "版本"
     },
     "securityAlert": {
       "title": "未受保护的 API 端点",
@@ -2442,7 +2455,9 @@
       "videosModuleDesc": "启用视频上传与播放。",
       "musicModule": "音乐模块",
       "musicModuleDesc": "启用音乐流媒体。",
-      "purpose": "模块开关控制后端接口访问：关闭后，对应模块的文章 / 视频 / 音乐 API 将被拦截。"
+      "purpose": "模块开关控制后端接口访问：关闭后，对应模块的文章 / 视频 / 音乐 API 将被拦截。",
+      "homepageMoved": "首页布局与站点内容已迁移到门户配置的「站点内容」。",
+      "openSiteContent": "前往站点内容"
     },
     "features": {
       "coreAlwaysEnabled": "核心功能（始终启用）",
@@ -2530,6 +2545,23 @@
       "terms": "服务条款",
       "privacy": "隐私政策",
       "cookies": "Cookie 政策"
+    },
+    "common": {
+      "notAvailable": "无数据",
+      "loadFailed": "系统信息加载失败",
+      "loadFailedDesc": "未显示任何替代数值。",
+      "retry": "重试"
+    },
+    "systemInfo": {
+      "memoryUsage": "内存占用",
+      "goroutines": "协程数",
+      "cpus": "CPU 核数",
+      "serverInfo": "服务器信息",
+      "goRuntime": "Go 运行时",
+      "osArch": "操作系统/架构",
+      "uptime": "运行时间",
+      "totalMemory": "总内存",
+      "usedMemory": "已用内存"
     }
   },
   "theme": {

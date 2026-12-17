@@ -23,6 +23,7 @@ export function useBranding(): BrandingConfig {
         legalPrivacy: site.legal_privacy_content,
         legalCookies: site.legal_cookies_content,
         year: new Date().getFullYear(),
+        configured: site.configured,
     }), [site]);
 
     useEffect(() => {

@@ -1,6 +1,7 @@
 import React from 'react';
 import {Link} from '@tanstack/react-router';
 import {Globe, Mail, Video, MessageCircle} from 'lucide-react';
+import {useTranslation} from 'react-i18next';
 import {useBranding} from '@/hooks/useBranding';
 
 const SOCIAL_ICONS: Record<string, React.ReactNode> = {
@@ -12,6 +13,7 @@ const SOCIAL_ICONS: Record<string, React.ReactNode> = {
 
 const Footer = () => {
     const b = useBranding();
+    const {t} = useTranslation();
     return (
         <footer className="border-t border-border py-8">
             <div className="mx-auto max-w-[1440px] px-4 md:px-6">
@@ -23,6 +25,11 @@ const Footer = () => {
                         </Link>
                         {b.siteTagline && (
                             <p className="text-xs text-muted-foreground leading-relaxed">{b.siteTagline}</p>
+                        )}
+                        {!b.configured && (
+                            <p className="text-xs text-muted-foreground" data-testid="footer-not-configured">
+                                {t('common.notConfigured', '尚未配置内容')}
+                            </p>
                         )}
                         {b.footerSocial.length > 0 && (
                             <div className="flex items-center space-x-3">

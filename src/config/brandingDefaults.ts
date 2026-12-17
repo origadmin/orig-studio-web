@@ -1,10 +1,8 @@
 /**
- * Single source of truth for replaceable portal content.
- * Contract: docs/modules/content/portal_config/01-DATA_MODEL.md §5.4 (BR-7).
- *
- * Defaults are complete and intentionally neutral: no upstream branding
- * literals. Empty settings values mean "not configured" and fall back here,
- * never to an empty string or an empty array.
+ * Replaceable portal content (BR-7). BUG-484: the old "neutral" defaults were
+ * in fact fabricated site identity / legal text. Empty settings now stay
+ * empty; consumers render an explicit "not configured" state via `configured`.
+ * Contract: FEATURE_DOSSIER site-presentation + portal_config/01-DATA_MODEL.md §5.4.
  */
 
 export interface BrandingConfig {
@@ -22,6 +20,8 @@ export interface BrandingConfig {
   legalPrivacy: string;
   legalCookies: string;
   year: number;
+  /** BUG-484: false when no real site content was configured. */
+  configured: boolean;
 }
 
 export interface PortalSiteConfig {
@@ -42,57 +42,24 @@ export interface PortalSiteConfig {
   allow_upload: boolean;
   primary_url?: string;
   allowed_urls?: string[];
+  configured: boolean;
 }
 
 export const DEFAULT_BRANDING: Omit<BrandingConfig, 'year'> = {
-  siteName: 'Media Portal',
-  siteDescription: 'A modern media content platform',
+  siteName: '',
+  siteDescription: '',
   siteLogoUrl: '',
   siteFaviconUrl: '',
-  siteTagline: 'Manage, organize and share your media content.',
-  siteCopyright: 'Media Portal. All rights reserved.',
-  footerGroups: [
-    {
-      title: 'Explore',
-      links: [
-        {label: 'Home', url: '/'},
-        {label: 'Trending', url: '/trending'},
-        {label: 'Browse', url: '/browse'},
-        {label: 'Channels', url: '/c/1'},
-      ],
-    },
-    {
-      title: 'Create',
-      links: [
-        {label: 'Upload Video', url: '/me/videos'},
-        {label: 'Live Rooms', url: '/live'},
-      ],
-    },
-    {
-      title: 'Account',
-      links: [
-        {label: 'My Profile', url: '/me'},
-        {label: 'Favorites', url: '/me/favorites'},
-        {label: 'Notifications', url: '/notifications'},
-        {label: 'Sign In', url: '/auth/signin'},
-      ],
-    },
-  ],
-  footerSocial: [
-    {label: 'Website', url: '/', icon: 'globe'},
-    {label: 'Email', url: 'mailto:admin@example.com', icon: 'mail'},
-    {label: 'Videos', url: '/browse', icon: 'video'},
-    {label: 'Community', url: '/me', icon: 'message'},
-  ],
-  aboutTitle: 'About Media Portal',
-  aboutDescription:
-    '本站是媒体内容管理平台，支持视频内容的上传、分类、检索与播放列表管理。',
-  legalTerms:
-    '欢迎使用本站服务。\n\n1. 本站内容由站点管理员维护，仅供用户浏览与检索。\n2. 用户应遵守适用法律法规，不得利用本站发布违法或侵权内容。\n3. 本站保留根据运营需要调整功能与内容的权利。\n\n具体服务条款以站点管理员公布为准。',
-  legalPrivacy:
-    '本站尊重并保护用户隐私。\n\n1. 我们仅收集完成注册、登录与内容管理所必需的信息。\n2. 用户信息不会出售给第三方；法律要求披露的除外。\n3. 用户可通过个人设置管理自己的资料。\n\n具体隐私政策以站点管理员公布为准。',
-  legalCookies:
-    '本站使用必要的浏览器存储以维持登录状态与偏好设置。\n\n1. 登录凭据保存在本地浏览器中，用于保持会话。\n2. 主题与界面偏好保存在本地浏览器中。\n3. 用户可随时清除浏览器数据以移除上述信息。\n\n具体 Cookie 政策以站点管理员公布为准。',
+  siteTagline: '',
+  siteCopyright: '',
+  footerGroups: [],
+  footerSocial: [],
+  aboutTitle: '',
+  aboutDescription: '',
+  legalTerms: '',
+  legalPrivacy: '',
+  legalCookies: '',
+  configured: false,
 };
 
 export const DEFAULT_PORTAL_SITE: PortalSiteConfig = {
@@ -111,6 +78,7 @@ export const DEFAULT_PORTAL_SITE: PortalSiteConfig = {
   legal_cookies_content: DEFAULT_BRANDING.legalCookies,
   allow_registration: true,
   allow_upload: true,
+  configured: false,
 };
 
 function text(value: string | undefined | null, fallback: string): string {
@@ -121,9 +89,17 @@ function list<T>(value: T[] | undefined | null, fallback: T[]): T[] {
   return Array.isArray(value) && value.length > 0 ? value : fallback;
 }
 
-/** Normalize a portal `site` payload: empty values fall back to built-in content. */
+/** Normalize a portal `site` payload. BUG-484: no content fallback — keep empty
+ * values empty and report whether any real site content was configured. */
 export function normalizePortalSite(site?: Partial<PortalSiteConfig> | null): PortalSiteConfig {
   const s = site ?? {};
+  const configured = Boolean(
+    s.site_name || s.site_description || s.site_logo_url || s.site_favicon_url ||
+    s.site_tagline || s.site_copyright || s.about_title || s.about_description ||
+    s.legal_terms_content || s.legal_privacy_content || s.legal_cookies_content ||
+    (s.footer_groups && s.footer_groups.length > 0) ||
+    (s.footer_social && s.footer_social.length > 0),
+  );
   return {
     site_name: text(s.site_name, DEFAULT_PORTAL_SITE.site_name),
     site_description: text(s.site_description, DEFAULT_PORTAL_SITE.site_description),
@@ -142,5 +118,6 @@ export function normalizePortalSite(site?: Partial<PortalSiteConfig> | null): Po
     allow_upload: s.allow_upload ?? DEFAULT_PORTAL_SITE.allow_upload,
     primary_url: s.primary_url,
     allowed_urls: s.allowed_urls,
+    configured,
   };
 }

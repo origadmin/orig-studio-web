@@ -38,9 +38,14 @@ export interface BrandingFormValues {
     legal_cookies_content: string;
 }
 
+/** BUG-483: a section may be owned by a different admin tab (footer nav lives
+ * in Portal > Navigation); the editor only renders the sections it owns. */
+export type BrandingSection = 'identity' | 'tagline' | 'footer' | 'about' | 'legal';
+
 export interface BrandingContentTabProps {
     values: BrandingFormValues;
     onChange: (field: keyof BrandingFormValues, value: string) => void;
+    sections?: BrandingSection[];
 }
 
 interface FooterLink {
@@ -81,8 +86,13 @@ function toJsonOrFallback(value: unknown, fallback: string): string {
  * Save stays in the page-level header (BUG-363): this component only edits
  * FormData via props; it never owns a save button.
  */
-const BrandingContentTab: React.FC<BrandingContentTabProps> = ({values, onChange}) => {
+const BrandingContentTab: React.FC<BrandingContentTabProps> = ({
+    values,
+    onChange,
+    sections = ['identity', 'tagline', 'footer', 'about', 'legal'],
+}) => {
     const {t} = useTranslation();
+    const owns = (section: BrandingSection) => sections.includes(section);
 
     const groups = useMemo(() => safeParseArray<FooterGroup>(values.footer_groups), [values.footer_groups]);
     const social = useMemo(() => safeParseArray<SocialEntry>(values.footer_social), [values.footer_social]);
@@ -164,7 +174,7 @@ const BrandingContentTab: React.FC<BrandingContentTabProps> = ({values, onChange
     return (
         <div className="space-y-6">
             {/* 1. Site identity — favicon only; name/description/logo are in General */}
-            <Card>
+            {owns('identity') && (<Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Globe2 className="w-5 h-5 text-primary"/>
@@ -187,10 +197,10 @@ const BrandingContentTab: React.FC<BrandingContentTabProps> = ({values, onChange
                         />
                     </div>
                 </CardContent>
-            </Card>
+            </Card>)}
 
             {/* 2. Tagline & copyright */}
-            <Card>
+            {owns('tagline') && (<Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Type className="w-5 h-5 text-primary"/>
@@ -204,6 +214,7 @@ const BrandingContentTab: React.FC<BrandingContentTabProps> = ({values, onChange
                         </Label>
                         <Input
                             className={inputCls}
+                            data-testid="site-tagline-input"
                             value={values.site_tagline}
                             onChange={(e) => onChange('site_tagline', e.target.value)}
                             placeholder={DEFAULT_BRANDING.siteTagline}
@@ -224,10 +235,10 @@ const BrandingContentTab: React.FC<BrandingContentTabProps> = ({values, onChange
                         </p>
                     </div>
                 </CardContent>
-            </Card>
+            </Card>)}
 
             {/* 3. Footer navigation — structured, never raw JSON */}
-            <Card>
+            {owns('footer') && (<Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                     <div>
                         <CardTitle className="flex items-center gap-2">
@@ -320,10 +331,10 @@ const BrandingContentTab: React.FC<BrandingContentTabProps> = ({values, onChange
                         </Button>
                     </div>
                 </CardContent>
-            </Card>
+            </Card>)}
 
             {/* 4. About page */}
-            <Card>
+            {owns('about') && (<Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <FileText className="w-5 h-5 text-primary"/>
@@ -354,10 +365,10 @@ const BrandingContentTab: React.FC<BrandingContentTabProps> = ({values, onChange
                         />
                     </div>
                 </CardContent>
-            </Card>
+            </Card>)}
 
             {/* 5. Legal pages — three tabs */}
-            <Card>
+            {owns('legal') && (<Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Scale className="w-5 h-5 text-primary"/>
@@ -400,7 +411,7 @@ const BrandingContentTab: React.FC<BrandingContentTabProps> = ({values, onChange
                         </TabsContent>
                     </Tabs>
                 </CardContent>
-            </Card>
+            </Card>)}
         </div>
     );
 };
