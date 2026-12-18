@@ -257,8 +257,17 @@ function createRequest() {
         failedQueue = [];
     };
 
+    // Public auth pages must never redirect to themselves. A 401 raised while
+    // already on /auth/signin (e.g. a public query that still hits a protected
+    // endpoint) used to re-assign window.location.href to the same URL, which
+    // forces a document reload -> 401 -> reload -> infinite loop. On an auth
+    // page, clearing credentials is the whole recovery: the user is already
+    // where they need to log in.
+    const AUTH_PAGES = ['/auth/signin', '/auth/signup'];
     const handleAuthError = () => {
         clearAuth();
+        const path = typeof window !== 'undefined' ? window.location.pathname : '';
+        if (AUTH_PAGES.includes(path)) return;
         window.location.href = "/auth/signin";
     };
 
