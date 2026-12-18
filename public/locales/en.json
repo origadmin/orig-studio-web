@@ -417,6 +417,7 @@
     "moreOptions": "More options",
     "pleaseLogin": "Please sign in first",
     "loadFailed": "Failed to load channel",
+    "loadFailedDesc": "频道暂时无法加载，请稍后重试。",
     "noDescription": "This channel has no description yet...",
     "channelName": "Channel",
     "allVideos": "All Videos",

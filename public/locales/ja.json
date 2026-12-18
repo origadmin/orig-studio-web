@@ -393,6 +393,7 @@
     "moreOptions": "その他のオプション",
     "pleaseLogin": "先にログインしてください",
     "loadFailed": "チャンネルの読み込みに失敗しました",
+    "loadFailedDesc": "频道暂时无法加载，请稍后重试。",
     "noDescription": "このチャンネルにはまだ説明がありません...",
     "channelName": "チャンネル",
     "allVideos": "すべての動画",

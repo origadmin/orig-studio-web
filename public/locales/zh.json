@@ -421,6 +421,7 @@
     "moreOptions": "更多选项",
     "pleaseLogin": "请先登录",
     "loadFailed": "加载频道失败",
+    "loadFailedDesc": "频道暂时无法加载，请稍后重试。",
     "noDescription": "这个频道还没有填写简介...",
     "channelName": "频道",
     "allVideos": "全部视频",

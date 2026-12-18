@@ -122,9 +122,20 @@ const ChannelPage: React.FC = () => {
                 </div>
             );
         }
+        if (error) {
+            return (
+                <ChannelNotFound
+                    title={t('channel.loadFailed')}
+                    message={t('channel.loadFailedDesc')}
+                    onBack={() => navigate({to: '/'})}
+                    onRetry={() => { void activeQuery.refetch(); }}
+                    showChecks={false}
+                />
+            );
+        }
         return (
             <ChannelNotFound
-                message={error ? (error as any)?.response?.data?.message || (error as Error).message || 'Failed to load channel' : t('channel.not_found')}
+                message={t('channel.not_found')}
                 onBack={() => navigate({to: '/'})}
             />
         );
