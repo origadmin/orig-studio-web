@@ -13,10 +13,10 @@ import {usePortalConfig} from './queries';
  */
 export function useShareBaseUrl(): string {
     const {data: config} = usePortalConfig();
-    const raw =
-        (config?.site?.primary_url?.trim() as string | undefined) ||
-        (config?.primary_url?.trim() as string | undefined) ||
-        '';
+    // BUG-489: single source of truth = site.primary_url. A former top-level
+    // fallback branch (/portal/config never returns it) was removed so there is
+    // no second, dead truth source.
+    const raw = (config?.site?.primary_url?.trim() as string | undefined) || '';
     if (raw) {
         return raw.replace(/\/+$/, '');
     }

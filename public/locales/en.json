@@ -2221,6 +2221,10 @@
     "prefSaved": "Preferences saved",
     "discard": "Discard",
     "saveChanges": "Save Changes",
+    "homeUrl": {
+      "title": "主页地址",
+      "desc": "站点对外绝对地址，供分享链接、二维码、SEO canonical 与邮件内站点链接使用。"
+    },
     "identity": {
       "title": "Application Identity",
       "appName": "Application Name",
@@ -2461,7 +2465,8 @@
     },
     "content": {
       "identity": "Site Identity",
-      "identityDesc": "Name, description and logo are configured in the General tab.",
+      "identityDesc": "Site name, description and logo are configured here; the settings page no longer edits them.",
+      "logo": "站点 Logo",
       "favicon": "Site Favicon",
       "taglineTitle": "Tagline & Copyright",
       "tagline": "Footer Tagline",

@@ -21,11 +21,15 @@ import {Tabs, TabsList, TabsTrigger, TabsContent} from '@/components/ui/tabs';
 import {ImageUploadField} from '@/components/upload/ImageUploadField';
 import {DEFAULT_BRANDING} from '@/config/brandingDefaults';
 
-/** BR-7 / 14-DESIGN: the 10 branding fields added on top of the existing
- *  site_name / site_description / site_logo_url (already in the General tab).
+/** BR-7 / 14-DESIGN + BUG-489: site identity (name/description/logo) and the
+ *  10 branding fields are ALL owned here (Portal > Site Content). The settings
+ *  page no longer edits site_name/site_description/site_logo_url.
  *  Structured fields stay as JSON strings in FormData; this component edits
  *  them structurally and never exposes a raw JSON textarea. */
 export interface BrandingFormValues {
+    site_name: string;
+    site_description: string;
+    site_logo_url: string;
     site_favicon_url: string;
     site_tagline: string;
     site_copyright: string;
@@ -173,7 +177,8 @@ const BrandingContentTab: React.FC<BrandingContentTabProps> = ({
 
     return (
         <div className="space-y-6">
-            {/* 1. Site identity — favicon only; name/description/logo are in General */}
+            {/* 1. Site identity — BUG-489: name/description/logo moved here from
+                the settings page so Portal > Site Content is the single owner. */}
             {owns('identity') && (<Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -181,10 +186,46 @@ const BrandingContentTab: React.FC<BrandingContentTabProps> = ({
                         {t('settings.content.identity', 'Site Identity')}
                     </CardTitle>
                     <CardDescription>
-                        {t('settings.content.identityDesc', 'Name, description and logo are configured in the General tab.')}
+                        {t('settings.content.identityDesc', 'Site name, description and logo are configured here.')}
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                    <div className={grid2}>
+                        <div className="flex flex-col gap-1.5">
+                            <Label className="text-[11px] font-medium text-card-foreground uppercase tracking-wider">
+                                {t('settings.identity.appName', 'Site Name')}
+                            </Label>
+                            <Input
+                                className={inputCls}
+                                data-testid="site-name-input"
+                                value={values.site_name}
+                                onChange={(e) => onChange('site_name', e.target.value)}
+                                placeholder={t('settings.identity.appNamePlaceholder', 'Enter site name')}
+                            />
+                        </div>
+                        <div className="flex flex-col gap-1.5 max-w-sm">
+                            <Label className="text-[11px] font-medium text-card-foreground uppercase tracking-wider">
+                                {t('settings.content.logo', 'Site Logo')}
+                            </Label>
+                            <ImageUploadField
+                                value={values.site_logo_url}
+                                onChange={(url) => onChange('site_logo_url', url)}
+                                kind="image"
+                                aspect="square"
+                            />
+                        </div>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <Label className="text-[11px] font-medium text-card-foreground uppercase tracking-wider">
+                            {t('settings.identity.sysDesc', 'Site Description')}
+                        </Label>
+                        <Textarea
+                            value={values.site_description}
+                            onChange={(e) => onChange('site_description', e.target.value)}
+                            placeholder={t('settings.identity.sysDescPlaceholder', 'Enter site description')}
+                            rows={3}
+                        />
+                    </div>
                     <div className="flex flex-col gap-1.5 max-w-sm">
                         <Label className="text-[11px] font-medium text-card-foreground uppercase tracking-wider">
                             {t('settings.content.favicon', 'Site Favicon')}

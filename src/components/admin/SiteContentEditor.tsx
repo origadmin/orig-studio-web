@@ -28,6 +28,9 @@ interface SiteContentEditorProps {
 }
 
 const EMPTY_VALUES: BrandingFormValues = {
+    site_name: '',
+    site_description: '',
+    site_logo_url: '',
     site_favicon_url: '',
     site_tagline: '',
     site_copyright: '',
@@ -61,6 +64,9 @@ const SiteContentEditor: React.FC<SiteContentEditorProps> = ({sections}) => {
                 if (cancelled) return;
                 const s = res.settings ?? {};
                 setValues({
+                    site_name: s.site_name ?? '',
+                    site_description: s.site_description ?? '',
+                    site_logo_url: s.site_logo_url ?? '',
                     site_favicon_url: s.site_favicon_url ?? '',
                     site_tagline: s.site_tagline ?? '',
                     site_copyright: s.site_copyright ?? '',
@@ -91,7 +97,12 @@ const SiteContentEditor: React.FC<SiteContentEditorProps> = ({sections}) => {
 
     const handleSave = async () => {
         const payload: SettingsMap = {};
-        if (sections.includes('identity')) payload.site_favicon_url = values.site_favicon_url;
+        if (sections.includes('identity')) {
+            payload.site_name = values.site_name;
+            payload.site_description = values.site_description;
+            payload.site_logo_url = values.site_logo_url;
+            payload.site_favicon_url = values.site_favicon_url;
+        }
         if (sections.includes('tagline')) {
             payload.site_tagline = values.site_tagline;
             payload.site_copyright = values.site_copyright;

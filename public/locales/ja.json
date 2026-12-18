@@ -1762,6 +1762,10 @@
     "prefSaved": "設定を保存しました",
     "discard": "破棄",
     "saveChanges": "変更を保存",
+    "homeUrl": {
+      "title": "主页地址",
+      "desc": "站点对外绝对地址，供分享链接、二维码、SEO canonical 与邮件内站点链接使用。"
+    },
     "identity": {
       "title": "アプリケーション ID",
       "appName": "アプリケーション名",
@@ -1974,7 +1978,8 @@
     "backToPortal": "ポータルに戻る",
     "content": {
       "identity": "サイト情報",
-      "identityDesc": "名称・説明・ロゴは「一般」タブで設定します。",
+      "identityDesc": "サイト名・説明・ロゴはここで設定します。設定ページでは編集できません。",
+      "logo": "サイトロゴ",
       "favicon": "サイトアイコン (Favicon)",
       "taglineTitle": "タグラインと著作権",
       "tagline": "フッターのタグライン",

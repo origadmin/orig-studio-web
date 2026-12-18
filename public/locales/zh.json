@@ -2281,6 +2281,10 @@
     "prefSaved": "偏好已保存",
     "discard": "放弃",
     "saveChanges": "保存更改",
+    "homeUrl": {
+      "title": "主页地址",
+      "desc": "站点对外绝对地址，供分享链接、二维码、SEO canonical 与邮件内站点链接使用。"
+    },
     "identity": {
       "title": "应用标识",
       "appName": "应用名称",
@@ -2521,7 +2525,8 @@
     },
     "content": {
       "identity": "站点身份",
-      "identityDesc": "名称、描述与 Logo 在「通用」页签配置。",
+      "identityDesc": "站点名称、描述与 Logo 在此配置；设置页不再编辑这些字段。",
+      "logo": "站点 Logo",
       "favicon": "站点图标 (Favicon)",
       "taglineTitle": "标语与版权",
       "tagline": "页脚标语",

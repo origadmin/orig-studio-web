@@ -2,7 +2,6 @@ import React, {useState, useEffect} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useBranding} from '@/hooks/useBranding';
 import {
-    Settings as SettingsIcon,
     Database,
     Server,
     Mail,
@@ -14,7 +13,6 @@ import {
     AlertCircle,
     Blocks,
     LayoutGrid,
-    Plus,
     X,
     Send,
     Link2,
@@ -27,7 +25,6 @@ import {
     PlusCircle,
     XCircle,
     Download,
-    Trash2,
     Sun,
     Moon,
     Monitor,
@@ -55,7 +52,6 @@ import {
 import {settingsApi, type SettingsMap} from '@/lib/api/system';
 import {api} from '@/lib/request';
 import {useQueryClient} from '@tanstack/react-query';
-import {ImageUploadField} from '@/components/upload/ImageUploadField';
 import {ThemeSwitcher} from '@/themes';
 import {Button} from '@/components/ui/button';
 import {Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter} from '@/components/ui/card';
@@ -73,9 +69,6 @@ import {Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPa
 import {Link} from '@tanstack/react-router';
 
 interface FormData {
-    site_name: string;
-    site_description: string;
-    site_logo_url: string;
     base_urls: string[];
     primary_url: string;
     allow_registration: string;
@@ -206,9 +199,6 @@ interface EmailStatus {
 }
 
 const defaultFormData: FormData = {
-    site_name: '',
-    site_description: '',
-    site_logo_url: '',
     base_urls: [],
     primary_url: '',
     allow_registration: 'true',
@@ -354,9 +344,6 @@ const Settings: React.FC = () => {
 
             setFormData(prev => ({
                 ...prev,
-                site_name: getVal('site_name') || prev.site_name,
-                site_description: getVal('site_description') || prev.site_description,
-                site_logo_url: getVal('site_logo_url') || prev.site_logo_url,
                 base_urls: parseBaseUrls(getVal('base_urls')),
                 primary_url: getVal('primary_url') || prev.primary_url,
                 allow_registration: getVal('allow_registration') || prev.allow_registration,
@@ -475,34 +462,6 @@ const Settings: React.FC = () => {
         handleInputChange('share_platforms', JSON.stringify(next));
     };
 
-    const handleBaseUrlChange = (index: number, value: string) => {
-        setFormData(prev => {
-            const newUrls = [...prev.base_urls];
-            newUrls[index] = value;
-            return {...prev, base_urls: newUrls};
-        });
-    };
-
-    const handleAddBaseUrl = () => {
-        setFormData(prev => ({...prev, base_urls: [...prev.base_urls, '']}));
-    };
-
-    const handleRemoveBaseUrl = (index: number) => {
-        setFormData(prev => {
-            const newUrls = prev.base_urls.filter((_, i) => i !== index);
-            return {...prev, base_urls: newUrls};
-        });
-    };
-
-    const handleSetPrimaryUrl = (index: number) => {
-        setFormData(prev => {
-            const url = prev.base_urls[index];
-            const newUrls = prev.base_urls.filter((_, i) => i !== index);
-            newUrls.unshift(url);
-            return {...prev, base_urls: newUrls, primary_url: url};
-        });
-    };
-
     const [newVideoFormat, setNewVideoFormat] = useState('');
     const [showVideoFormatInput, setShowVideoFormatInput] = useState(false);
 
@@ -560,11 +519,9 @@ const Settings: React.FC = () => {
             };
 
             const settings: SettingsMap = {
-                site_name: formData.site_name,
-                site_description: formData.site_description,
-                site_logo_url: formData.site_logo_url,
-                // BUG-483: BR-7 site-presentation keys are owned exclusively by
-                // Portal > Site Content / Navigation. Settings must not write them.
+                // BUG-483/489: site identity (site_name/description/logo) and all
+                // BR-7 presentation keys are owned exclusively by Portal > Site
+                // Content / Navigation. Settings must not write them.
                 base_urls: JSON.stringify(formData.base_urls.filter(u => u.trim())),
                 primary_url: formData.primary_url,
                 allow_registration: formData.allow_registration,
@@ -761,106 +718,38 @@ const Settings: React.FC = () => {
                         <div className="grid grid-cols-12 gap-8">
                             {/* Left Column (8/12) */}
                             <div className="col-span-12 lg:col-span-8 space-y-8">
-                                {/* Application Identity */}
-                                <Card>
-                                    <CardHeader>
-                                        <CardTitle className="flex items-center gap-2">
-                                            <SettingsIcon className="w-5 h-5 text-primary"/>
-                                            {t('settings.identity.title', 'Application Identity')}
-                                        </CardTitle>
-                                    </CardHeader>
-                                    {/* BUG-232: 左右排版 —— ICON 在左(3/10)，名称/描述在右(7/10) */}
-                                    <CardContent className="space-y-4">
-                                        <div className="grid grid-cols-1 md:grid-cols-10 gap-6">
-                                            <div className="md:col-span-3">
-                                                <Label className="text-[11px] font-medium text-card-foreground uppercase tracking-wider mb-1.5 block">{t('settings.siteLogo', 'Site Logo (Top-Left ICON)')}</Label>
-                                                <ImageUploadField
-                                                    value={formData.site_logo_url}
-                                                    onChange={(url) => handleInputChange('site_logo_url', url)}
-                                                    kind="image"
-                                                    aspect="square"
-                                                />
-                                            </div>
-                                            <div className="md:col-span-7 space-y-4 min-w-0">
-                                                <div className="flex flex-col gap-1.5">
-                                                    <Label className="text-[11px] font-medium text-card-foreground uppercase tracking-wider">{t('settings.identity.appName', 'Application Name')}</Label>
-                                                    <Input
-                                                        value={formData.site_name}
-                                                        onChange={(e) => handleInputChange('site_name', e.target.value)}
-                                                        placeholder={t('settings.identity.appNamePlaceholder', 'Enter application name')}
-                                                    />
-                                                </div>
-                                                <div className="flex flex-col gap-1.5">
-                                                    <Label className="text-[11px] font-medium text-card-foreground uppercase tracking-wider">{t('settings.identity.sysDesc', 'System Description')}</Label>
-                                                    <Textarea
-                                                        value={formData.site_description}
-                                                        onChange={(e) => handleInputChange('site_description', e.target.value)}
-                                                        placeholder={t('settings.identity.sysDescPlaceholder', 'Enter system description')}
-                                                        rows={3}
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-
-                                {/* Base URLs */}
+                                {/* BUG-489: Home URL (primary_url).
+                                    The site's public absolute base address: a required
+                                    capability whose consumers include share links / QR
+                                    codes (useShareBaseUrl), SEO canonical and in-email
+                                    site links. Sharing is only one consumer — this is
+                                    NOT a "share domain". Site identity (name/desc/logo)
+                                    lives on the portal page; API base and callback
+                                    domains are out of scope here. CORS/Host allowlist
+                                    (base_urls) is a separate responsibility (BUG-490). */}
                                 <Card>
                                     <CardHeader>
                                         <CardTitle className="flex items-center gap-2">
                                             <Link2 className="w-5 h-5 text-primary"/>
-                                            {t('settings.baseUrls.title', 'Base URLs')}
+                                            {t('settings.homeUrl.title', '主页地址')}
                                         </CardTitle>
                                     </CardHeader>
                                     <CardContent className="space-y-3">
-                                        {formData.base_urls.map((url, index) => (
-                                            <div key={index} className={`flex items-center justify-between gap-2 p-3 rounded-lg border ${
-                                                index === 0
-                                                    ? 'bg-muted border-border'
-                                                    : 'bg-card border-border'
-                                            }`}>
-                                                <div className="flex items-center gap-2 min-w-0 flex-1">
-                                                    {index === 0 ? (
-                                                        <Badge className="bg-primary text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider shrink-0">{t('settings.baseUrls.primary', 'Primary')}</Badge>
-                                                    ) : null}
-                                                    <Input
-                                                        value={url}
-                                                        onChange={(e) => handleBaseUrlChange(index, e.target.value)}
-                                                        placeholder="https://example.com"
-                                                        className={`font-mono text-sm h-8 ${index === 0 ? 'font-semibold' : ''}`}
-                                                    />
-                                                </div>
-                                                <div className="flex items-center gap-2 shrink-0">
-                                                    {index !== 0 && (
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            className="text-[11px] font-bold text-primary hover:text-primary/80 hover:underline px-2 h-auto py-1"
-                                                            onClick={() => handleSetPrimaryUrl(index)}
-                                                        >
-                                                            {t('settings.baseUrls.setAsPrimary', 'Set as Primary')}
-                                                        </Button>
-                                                    )}
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon-sm"
-                                                        onClick={() => handleRemoveBaseUrl(index)}
-                                                        disabled={formData.base_urls.length <= 1}
-                                                        className="text-muted-foreground hover:text-red-500"
-                                                    >
-                                                        <Trash2 className="w-4 h-4"/>
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        ))}
-                                        <Button
-                                            variant="outline"
-                                            className="w-full border-dashed"
-                                            onClick={handleAddBaseUrl}
-                                        >
-                                            <Plus className="w-4 h-4"/>
-                                            {t('settings.baseUrls.addNew', 'Add New URL')}
-                                        </Button>
+                                        <div className="flex flex-col gap-1.5">
+                                            <Label className="text-[11px] font-medium text-card-foreground uppercase tracking-wider">
+                                                {t('settings.homeUrl.title', '主页地址')}
+                                            </Label>
+                                            <Input
+                                                data-testid="home-url-input"
+                                                value={formData.primary_url}
+                                                onChange={(e) => handleInputChange('primary_url', e.target.value)}
+                                                placeholder="https://example.com"
+                                                className="font-mono text-sm"
+                                            />
+                                            <p className="text-xs text-muted-foreground">
+                                                {t('settings.homeUrl.desc', '站点对外绝对地址，供分享链接、二维码、SEO canonical 与邮件内站点链接使用。')}
+                                            </p>
+                                        </div>
                                     </CardContent>
                                 </Card>
 
