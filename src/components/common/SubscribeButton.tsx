@@ -3,6 +3,7 @@ import {Button} from '@/components/ui/button';
 import {UserPlus, UserCheck, Loader2, ChevronDown, AlertTriangle} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {channelApi} from '@/lib/api/channel';
+import {safeNavigate} from '@/lib/navigation';
 import {useAuth} from '@/hooks/useAuth';
 import {
     Dialog,
@@ -294,7 +295,7 @@ const SubscribeButton: React.FC<SubscribeButtonProps> = ({
                         </Button>
                         <Button
                             className="bg-emerald-600 hover:bg-emerald-700"
-                            onClick={() => window.location.href = '/auth/signin'}
+                            onClick={() => safeNavigate('/auth/signin')}
                         >
                             {t('auth.signin')}
                         </Button>
