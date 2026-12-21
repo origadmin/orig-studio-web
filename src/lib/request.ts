@@ -75,8 +75,34 @@ export const hasRefreshToken = (): boolean => {
     return !!localStorage.getItem(REFRESH_TOKEN_KEY);
 };
 
-/** Attempt to refresh the access token using the refresh token */
-export const attemptRefresh = async (): Promise<boolean> => {
+// BUG-494: refresh is a single shared operation, not a per-call-site action.
+// A 200 response that still yields an expired token used to re-enter the
+// AuthProvider effect and fire another refresh immediately (the storm shown
+// in the browser Network panel). Three invariants make that unrepresentable:
+//   1. single-flight: concurrent callers share one in-flight promise;
+//   2. cooldown: a burst within MIN_REFRESH_INTERVAL_MS never issues a new
+//      HTTP request, it reuses the last outcome;
+//   3. validity check: a "successful" refresh whose token is still expired is
+//      treated as a failure and clears credentials, so no caller can retry it.
+let refreshInFlight: Promise<boolean> | null = null;
+let lastRefreshAt = 0;
+let lastRefreshSucceeded = false;
+const MIN_REFRESH_INTERVAL_MS = 2000;
+
+/** Apply a refresh response, rejecting the stale-200 case as a failure. */
+function applyRefreshResponse(data: Token | null | undefined): boolean {
+    if (!data?.access_token) return false;
+    setAuth(data);
+    if (isTokenExpired(0)) {
+        // The server said 200 but the token is unusable. Log out instead of
+        // handing a still-expired token back to the effect that called us.
+        clearAuth();
+        return false;
+    }
+    return true;
+}
+
+async function performRefresh(): Promise<boolean> {
     const refreshToken = getRefreshToken();
     if (!refreshToken) return false;
 
@@ -87,11 +113,7 @@ export const attemptRefresh = async (): Promise<boolean> => {
             const data = await fetchApi<Token>('/auth/refresh', 'POST', {
                 body: {refresh_token: refreshToken}
             });
-            if (data?.access_token) {
-                setAuth(data);
-                return true;
-            }
-            return false;
+            return applyRefreshResponse(data);
         }
 
         // Use raw axios (not the request instance) to avoid circular interceptor calls.
@@ -100,15 +122,33 @@ export const attemptRefresh = async (): Promise<boolean> => {
             (API_BASE_URL || "") + API_PREFIX + "/auth/refresh",
             {refresh_token: refreshToken}
         );
-        if (!responseBody.access_token) {
-            return false;
-        }
-        setAuth(responseBody);
-        return true;
+        return applyRefreshResponse(responseBody);
     } catch {
         clearAuth();
         return false;
     }
+}
+
+/** Attempt to refresh the access token using the refresh token (single-flight). */
+export const attemptRefresh = (): Promise<boolean> => {
+    if (refreshInFlight) return refreshInFlight;
+    const now = Date.now();
+    if (now - lastRefreshAt < MIN_REFRESH_INTERVAL_MS) {
+        // Cooldown: share the previous outcome instead of issuing another
+        // request. A stale success is impossible (applyRefreshResponse rejects
+        // it), so reusing it cannot keep a refresh loop alive.
+        return Promise.resolve(lastRefreshSucceeded);
+    }
+    lastRefreshAt = now;
+    refreshInFlight = performRefresh()
+        .then((success) => {
+            lastRefreshSucceeded = success;
+            return success;
+        })
+        .finally(() => {
+            refreshInFlight = null;
+        });
+    return refreshInFlight;
 };
 
 /** Called by useAuth.login() after a successful signin/signup */
@@ -238,15 +278,10 @@ function createRequest() {
     let isRefreshing = false;
     let failedQueue: { resolve: (value: unknown) => void; reject: (reason?: unknown) => void }[] = [];
     
-    // Global refresh counter: prevents infinite refresh cycles caused by
-    // AuthProvider's refreshUserFromMe issuing new /me requests after each
-    // successful refresh. New requests have no _retry flag, so they bypass
-    // the per-request retry guard and trigger refresh again.
-    let refreshCount = 0;
-    let refreshCountResetTime = 0;
-    const MAX_REFRESH_COUNT = 3;
-    const REFRESH_COUNT_WINDOW = 10000; // 10 seconds
-
+    // BUG-494: all refresh paths (401 interceptor, AuthProvider, SSE) share
+    // the module-level attemptRefresh coordinator. Its single-flight latch and
+    // cooldown replace the old per-interceptor counter, which only counted
+    // call sites and could not stop a burst of raw attemptRefresh() callers.
     const processQueue = (error: unknown | null, token: string | null = null) => {
         failedQueue.forEach((prom) => {
             if (error) {
@@ -290,20 +325,6 @@ function createRequest() {
                 return Promise.reject(error);
             }
 
-            // Global refresh limit: max 3 refreshes per 10 seconds.
-            // This is the critical guard against infinite loops caused by
-            // AuthProvider issuing new /me requests after each refresh.
-            const now = Date.now();
-            if (now > refreshCountResetTime) {
-                refreshCount = 0;
-                refreshCountResetTime = now + REFRESH_COUNT_WINDOW;
-            }
-            if (refreshCount >= MAX_REFRESH_COUNT) {
-                handleAuthError();
-                return Promise.reject(error);
-            }
-            refreshCount++;
-
             if (isRefreshing) {
                 originalRequest._retry = true;
                 return new Promise((resolve, reject) => {
@@ -323,53 +344,21 @@ function createRequest() {
             isRefreshing = true;
             originalRequest._retry = true;
 
-            const refreshToken = getRefreshToken();
-            if (!refreshToken) {
-                isRefreshing = false;
-                handleAuthError();
-                return Promise.reject(error);
-            }
-
             try {
-                // In mock mode, use fetchApi (which goes through mockFetch) for token refresh
-                const {isMockMode} = await import('./mock');
-                if (isMockMode()) {
-                    const mockData = await fetchApi<Token>('/auth/refresh', 'POST', {
-                        body: {refresh_token: refreshToken}
-                    });
-                    if (!mockData?.access_token) {
-                        throw new Error("Token refresh failed in mock mode");
-                    }
-                    setAuth(mockData);
-                    if (originalRequest.headers) {
-                        originalRequest.headers.Authorization = `Bearer ${mockData.access_token}`;
-                    }
-                    processQueue(null, mockData.access_token);
-                    return request(originalRequest);
+                const success = await attemptRefresh();
+                if (!success) {
+                    processQueue(error, null);
+                    handleAuthError();
+                    return Promise.reject(error);
                 }
-
-                // Use raw axios (not the request instance) to avoid circular interceptor calls.
-                // Backend returns Token message directly, no wrapper
-                const { data: responseBody } = await axios.post<Token>(
-                    (API_BASE_URL || "") + API_PREFIX + "/auth/refresh",
-                    { refresh_token: refreshToken }
-                );
-
-                if (!responseBody.access_token) {
-                    throw new Error("Token refresh failed: invalid response");
-                }
-                const newToken = responseBody;
-
-                setAuth(newToken);
+                const token = getAccessToken();
                 if (originalRequest.headers) {
-                    originalRequest.headers.Authorization = `Bearer ${newToken.access_token}`;
+                    originalRequest.headers.Authorization = `Bearer ${token}`;
                 }
-                processQueue(null, newToken.access_token);
+                processQueue(null, token);
                 return request(originalRequest);
             } catch (refreshError) {
-                const axiosError = refreshError as any;
-                
-                processQueue(axiosError, null);
+                processQueue(refreshError, null);
                 handleAuthError();
                 return Promise.reject(refreshError);
             } finally {
