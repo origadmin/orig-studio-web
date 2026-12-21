@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
 import {useTranslation} from 'react-i18next';
@@ -10,14 +10,12 @@ import {Spinner} from '@/components/ui/spinner';
 import {FileText, Clock, User, Plus} from 'lucide-react';
 import {getImageUrl, handleImageError} from '@/lib/imageUtils';
 import {formatDate} from '@/lib/format';
-import {CreateChannelDialog} from '@/components/channel/CreateChannelDialog';
 import {useAuth} from '@/hooks/useAuth';
 
 const ArticleHomeLayout: React.FC = () => {
     const {t} = useTranslation();
     const navigate = useNavigate();
     const {isAuthenticated} = useAuth();
-    const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
     const {data, isLoading, error} = useQuery({
         queryKey: ['articles', 'latest'],
@@ -50,21 +48,14 @@ const ArticleHomeLayout: React.FC = () => {
                 <h2 className="text-xl font-semibold mb-2">{t('channel.noArticles')}</h2>
                 <p className="text-muted-foreground mb-6">{t('channel.noArticlesSelf')}</p>
                 {isAuthenticated && (
-                    <>
-                        <Button onClick={() => setCreateDialogOpen(true)} size="lg" className="mb-2">
-                            <Plus size={16} className="mr-2"/>
-                            {t('channel.create.title')}
-                        </Button>
-                        <CreateChannelDialog
-                            open={createDialogOpen}
-                            onOpenChange={setCreateDialogOpen}
-                            onSuccess={({short_token: newToken}) => {
-                                if (newToken) {
-                                    navigate({to: '/c/$id', params: {id: newToken}});
-                                }
-                            }}
-                        />
-                    </>
+                    <Button
+                        onClick={() => navigate({to: '/me/articles/new'})}
+                        size="lg"
+                        className="mb-2"
+                    >
+                        <Plus size={16} className="mr-2"/>
+                        {t('nav.writeArticle', '写文章')}
+                    </Button>
                 )}
             </div>
         );

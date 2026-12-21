@@ -32,6 +32,8 @@ export interface Article {
     create_time: string;
     update_time?: string;
     media?: MediaBrief;
+    // BUG-495 REV-B: optional channel ownership. Non-empty = community post.
+    channel_id?: string;
 }
 
 export interface ArticleListResponse {
@@ -70,6 +72,7 @@ const articleSchema = z.object({
     create_time: z.string(),
     update_time: z.string().optional(),
     media: mediaBriefSchema.optional(),
+    channel_id: z.string().optional(),
 });
 
 const articleListResponseSchema = z.object({
@@ -156,6 +159,8 @@ export const articleApi = {
         keyword?: string;
         state?: string;
         user_id?: string;
+        // BUG-495 REV-B: community (bar) view filters Articles by channel ownership.
+        channel_id?: string;
     }) => {
         const response = await api.get<unknown>("/articles", {...params, state: params?.state || "published"});
         const normalized = normalizeArticleList(response);
