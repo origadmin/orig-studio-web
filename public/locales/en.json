@@ -2504,6 +2504,7 @@
       "goroutines": "Goroutines",
       "cpus": "CPUs",
       "serverInfo": "Server Information",
+      "version": "Version",
       "goRuntime": "Go Runtime",
       "osArch": "OS / Architecture",
       "uptime": "Uptime",

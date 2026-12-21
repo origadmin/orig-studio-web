@@ -2564,6 +2564,7 @@
       "goroutines": "协程数",
       "cpus": "CPU 核数",
       "serverInfo": "服务器信息",
+      "version": "版本",
       "goRuntime": "Go 运行时",
       "osArch": "操作系统/架构",
       "uptime": "运行时间",
