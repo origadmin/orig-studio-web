@@ -1535,7 +1535,8 @@
       "homepageLayout": "ホームレイアウト",
       "notConfigured": "未設定",
       "footerManagedHere": "上部ナビゲーションとフッターナビゲーションは両方ここで管理します（上が上部、下がフッター）。"
-    }
+    },
+    "oauthClients": "OAuth クライアント"
   },
   "settings": {
     "title": "システム設定",

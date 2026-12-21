@@ -2054,7 +2054,8 @@
       "homepageLayout": "首页布局",
       "notConfigured": "未配置",
       "footerManagedHere": "顶部导航与页脚导航统一在此页维护：上方为顶部导航，下方为页脚导航。"
-    }
+    },
+    "oauthClients": "OAuth 客户端"
   },
   "settings": {
     "title": "系统设置",

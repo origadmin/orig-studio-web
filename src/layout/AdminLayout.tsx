@@ -134,6 +134,8 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
                 // R-S3: internal style-guide is dev/staging only — hidden in production builds.
                 ...(import.meta.env.DEV ? [{id: "style-guide", icon: Layers, label: t('admin.styleGuide', '组件规范'), path: "/admin/style-guide"}] : []),
                 {id: "settings", icon: Settings, label: t('admin.settings'), path: "/admin/settings"},
+                // BUG-493: OAuth 2.0 client management (third-party authorization).
+                {id: "oauth-clients", icon: Shield, label: t('admin.oauthClients', 'OAuth 客户端'), path: "/admin/settings/oauth"},
             ],
         },
     ], [t, featureFlags]);

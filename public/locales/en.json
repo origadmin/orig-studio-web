@@ -1994,7 +1994,8 @@
       "homepageLayout": "Homepage Layout",
       "notConfigured": "Not configured",
       "footerManagedHere": "Header and footer navigation are both managed here: header above, footer below."
-    }
+    },
+    "oauthClients": "OAuth Clients"
   },
   "settings": {
     "title": "System Settings",
