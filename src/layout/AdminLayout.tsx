@@ -242,7 +242,7 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
                                     data-expanded={expanded ? 'true' : 'false'}
                                     aria-expanded={expanded}
                                     onClick={() => toggleGroup(section.id)}
-                                    className="w-full flex items-center justify-between pt-4 pb-2 px-4 text-[11px] uppercase tracking-[0.05em] font-bold text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors"
+                                    className="w-full flex items-center justify-between pt-3 pb-2 px-4 text-[11px] uppercase tracking-[0.05em] font-bold text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors"
                                 >
                                     <span>{section.header}</span>
                                     {expanded ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
@@ -262,9 +262,7 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
                                                     className={`cursor-pointer flex items-center gap-3 w-full transition-all ${
                                                         collapsed
                                                             ? 'justify-center px-2 py-2 mx-auto'
-                                                            : isChild
-                                                                ? 'pl-10 pr-4 py-1.5'
-                                                                : 'px-4 py-2'
+                                                            : 'px-4 py-2'
                                                     } ${
                                                         active
                                                             ? 'bg-sidebar-accent/20 text-sidebar-accent-foreground border-l-4 border-sidebar-accent font-semibold'
@@ -272,7 +270,10 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
                                                     }`}
                                                     title={collapsed ? item.label : undefined}
                                                 >
-                                                    <item.icon size={isChild ? 16 : 20} className="flex-shrink-0"/>
+                                                    <item.icon size={20} className="flex-shrink-0"/>
+                                                    {isChild && (
+                                                        <span aria-hidden="true" className="h-4 w-px bg-sidebar-border flex-shrink-0"/>
+                                                    )}
                                                     {!collapsed && <span className="text-sm truncate">{item.label}</span>}
                                                 </Link>
                                             </li>
