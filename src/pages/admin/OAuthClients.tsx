@@ -1,14 +1,15 @@
 /**
- * BUG-493: OAuth 2.0 client management (admin). Single management surface for
- * registering third-party clients (redirect_uri whitelist + scope). All dialogs
- * use the DS primitives (BUG-321/363/367 geometry guard).
+ * BUG-493/503/504: OAuth 2.0 client management (admin). Single management
+ * surface for third-party clients: structured client list, real CRUD actions,
+ * and a usable hub authorize link. All dialogs use the DS primitives
+ * (BUG-321/363/367/501 geometry guard).
  */
-import {useState} from 'react';
+import {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {SettingsPageHeader, SettingsTabsNav} from './SettingsShell';
 import {Button} from '@/components/ui/button';
-import {Card, CardContent, CardHeader, CardTitle, CardDescription} from '@/components/ui/card';
+import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {Label} from '@/components/ui/label';
@@ -21,35 +22,115 @@ import {toast} from 'sonner';
 import {oauthApi, type OAuthClient} from '@/lib/api/oauth';
 
 const ALL_SCOPES = ['media.upload', 'media.read'];
+const DEFAULT_URIS = 'http://127.0.0.1:/oauth/callback';
+
+// BUG-504 C1: client-side ID generator mirrors the server's hub-<24 hex>.
+function makeClientId(): string {
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    return 'hub-' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function copyText(text: string, message: string) {
+    try {
+        await navigator.clipboard.writeText(text);
+        toast.success(message);
+    } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) toast.success(message);
+        else toast.error('复制失败，请手动选中复制');
+    }
+}
 
 export default function OAuthClients() {
     const {t} = useTranslation();
     const qc = useQueryClient();
+    const refresh = () => qc.invalidateQueries({queryKey: ['oauth-clients']});
+
     const [open, setOpen] = useState(false);
+    const [editing, setEditing] = useState<OAuthClient | null>(null);
     const [clientId, setClientId] = useState('');
     const [name, setName] = useState('');
-    const [uris, setUris] = useState('http://127.0.0.1:');
+    const [uris, setUris] = useState(DEFAULT_URIS);
     const [scopes, setScopes] = useState<string[]>(['media.upload']);
 
     const {data, isLoading} = useQuery({
         queryKey: ['oauth-clients'], // BUG-368: dedicated prefix, no sharing
         queryFn: () => oauthApi.listClients(),
     });
+    const clients = data?.clients || [];
 
-    const register = useMutation({
-        mutationFn: () => oauthApi.registerClient({
-            client_id: clientId,
-            name,
-            redirect_uris: uris.split('\n').map((s) => s.trim()).filter(Boolean),
-            scopes,
-        }),
-        onSuccess: () => {
-            toast.success('客户端已注册');
-            setOpen(false);
-            qc.invalidateQueries({queryKey: ['oauth-clients']});
-        },
-        onError: (e: Error) => toast.error(e.message || '注册失败'),
+    // BUG-503 L3: derive a real, usable authorize URL from the first client.
+    const authorizeUrl = useMemo(() => {
+        const first = clients[0];
+        const cid = first?.client_id || '<client_id>';
+        const uri = first?.redirect_uris?.[0] || 'http://127.0.0.1:49152/oauth/callback';
+        const scope = (first?.scopes?.length ? first.scopes : ['media.upload']).join(' ');
+        const base = typeof window !== 'undefined' ? window.location.origin : '';
+        return `${base}/oauth/authorize?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(uri)}` +
+            `&code_challenge=<S256(challenge)>&code_challenge_method=S256&scope=${encodeURIComponent(scope)}`;
+    }, [clients]);
+
+    const payload = () => ({
+        name,
+        redirect_uris: uris.split('\n').map((s) => s.trim()).filter(Boolean),
+        scopes,
     });
+
+    const save = useMutation({
+        mutationFn: () => editing
+            ? oauthApi.updateClient(editing.client_id, payload())
+            : oauthApi.registerClient({...payload(), ...(clientId.trim() ? {client_id: clientId.trim()} : {})}),
+        onSuccess: () => {
+            toast.success(editing ? '客户端已更新' : '客户端已注册');
+            setOpen(false);
+            refresh();
+        },
+        onError: (e: Error) => toast.error(e.message || '保存失败'),
+    });
+
+    const toggle = useMutation({
+        mutationFn: (clientId: string) => oauthApi.toggleClient(clientId),
+        onSuccess: (c) => {
+            toast.success(c.enabled ? '客户端已启用' : '客户端已停用');
+            refresh();
+        },
+        onError: (e: Error) => toast.error(e.message || '状态切换失败'),
+    });
+
+    const remove = useMutation({
+        mutationFn: (clientId: string) => oauthApi.deleteClient(clientId),
+        onSuccess: () => {
+            toast.success('客户端已删除');
+            refresh();
+        },
+        onError: (e: Error) => toast.error(e.message || '删除失败'),
+    });
+
+    const openCreate = () => {
+        setEditing(null);
+        setClientId('');
+        setName('');
+        setUris(DEFAULT_URIS);
+        setScopes(['media.upload']);
+        setOpen(true);
+    };
+
+    const openEdit = (c: OAuthClient) => {
+        setEditing(c);
+        setClientId(c.client_id);
+        setName(c.name);
+        setUris(c.redirect_uris.join('\n'));
+        setScopes([...c.scopes]);
+        setOpen(true);
+    };
 
     const toggleScope = (s: string) => setScopes((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
 
@@ -60,65 +141,107 @@ export default function OAuthClients() {
                 title="OAuth 客户端管理"
                 description="注册可访问你账户的第三方应用（如 orig-hub）"
                 currentCrumb={t('admin.oauthClients', 'OAuth 客户端')}
-                actions={<Button onClick={() => setOpen(true)}>注册客户端</Button>}
+                actions={<Button onClick={openCreate} data-testid="oauth-create-button">注册客户端</Button>}
             />
             <SettingsTabsNav active="oauth"/>
 
             <div className="space-y-6 mt-6">
-            <Card>
-                <CardContent>
-                    {isLoading ? <p>加载中…</p> : (
-                        <div className="space-y-3">
-                            {(data?.clients || []).length === 0 && <p className="text-sm text-muted-foreground">尚无已注册客户端</p>}
-                            {data?.clients.map((c: OAuthClient) => (
-                                <div key={c.client_id} className="rounded-md border p-3 space-y-2">
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-medium">{c.name}</span>
-                                        <Badge variant={c.enabled ? 'default' : 'secondary'}>{c.enabled ? '启用' : '停用'}</Badge>
-                                    </div>
-                                    <p className="text-xs text-muted-foreground">client_id: {c.client_id}</p>
-                                    <div className="flex flex-wrap gap-1">
-                                        {c.redirect_uris.map((u) => <Badge key={u} variant="outline" className="text-xs">{u}</Badge>)}
-                                    </div>
-                                    <div className="flex flex-wrap gap-1">
-                                        {c.scopes.map((s) => <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>)}
-                                    </div>
-                                </div>
-                            ))}
+                {/* BUG-503 L1/L2: structured client list with header + count */}
+                <Card data-testid="oauth-clients-card">
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <div>
+                            <CardTitle>已注册客户端</CardTitle>
+                            <CardDescription>管理第三方应用的回调白名单、权限范围与启用状态</CardDescription>
                         </div>
-                    )}
-                </CardContent>
-            </Card>
+                        <Badge variant="outline" data-testid="oauth-client-count">{clients.length}</Badge>
+                    </CardHeader>
+                    <CardContent>
+                        {isLoading ? <p className="text-sm text-muted-foreground">加载中…</p> : clients.length === 0 ? (
+                            <div className="flex items-center justify-between rounded-md border border-dashed p-4" data-testid="oauth-empty-state">
+                                <p className="text-sm text-muted-foreground">尚无已注册客户端，注册后即可为 orig-hub 等应用发起授权</p>
+                                <Button variant="outline" size="sm" onClick={openCreate} data-testid="oauth-empty-register">注册客户端</Button>
+                            </div>
+                        ) : (
+                            <ul className="space-y-3" data-testid="oauth-client-list">
+                                {clients.map((c: OAuthClient) => (
+                                    <li key={c.client_id} className="rounded-md border p-3 space-y-2" data-testid="oauth-client-row">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <span className="font-medium truncate">{c.name}</span>
+                                                <Badge variant={c.enabled ? 'default' : 'secondary'} data-testid="oauth-client-status">
+                                                    {c.enabled ? '启用' : '停用'}
+                                                </Badge>
+                                            </div>
+                                            {/* BUG-504 C4: real lifecycle actions */}
+                                            <div className="flex items-center gap-2 flex-shrink-0">
+                                                <Button variant="outline" size="sm" onClick={() => openEdit(c)} data-testid="oauth-edit-client">编辑</Button>
+                                                <Button variant="outline" size="sm" onClick={() => toggle.mutate(c.client_id)}
+                                                        disabled={toggle.isPending} data-testid="oauth-toggle-client">
+                                                    {c.enabled ? '停用' : '启用'}
+                                                </Button>
+                                                <Button variant="ghost" size="sm" onClick={() => remove.mutate(c.client_id)}
+                                                        disabled={remove.isPending} data-testid="oauth-delete-client">删除</Button>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+                                            <code className="truncate" data-testid="oauth-client-id">{c.client_id}</code>
+                                            <Button variant="ghost" size="sm" className="h-6 px-2 text-xs"
+                                                    onClick={() => copyText(c.client_id, 'Client ID 已复制')}
+                                                    data-testid="oauth-copy-id">复制 ID</Button>
+                                        </div>
+                                        <div className="flex flex-wrap gap-1">
+                                            {c.redirect_uris.map((u) => <Badge key={u} variant="outline" className="text-xs break-all">{u}</Badge>)}
+                                        </div>
+                                        <div className="flex flex-wrap gap-1">
+                                            {c.scopes.map((s) => <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>)}
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </CardContent>
+                </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>授权入口</CardTitle>
-                    <CardDescription>第三方应用通过以下端点发起授权</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <code className="text-xs break-all">GET /oauth/authorize?client_id=...&redirect_uri=...&code_challenge=...&code_challenge_method=S256&scope=media.upload</code>
-                </CardContent>
-            </Card>
+                {/* BUG-503 L3/L4: usable authorize entry + copy action */}
+                <Card data-testid="oauth-authorize-card">
+                    <CardHeader>
+                        <CardTitle>授权入口</CardTitle>
+                        <CardDescription>第三方应用通过此 URL 发起 PKCE（S256）授权；回环回调白名单按精确路径匹配，端口可动态分配</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <code className="text-xs break-all block" data-testid="oauth-authorize-url">{authorizeUrl}</code>
+                        <Button variant="outline" size="sm" onClick={() => copyText(authorizeUrl, '授权链接已复制')}
+                                data-testid="oauth-copy-authorize">复制授权链接</Button>
+                    </CardContent>
+                </Card>
             </div>
 
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>注册 OAuth 客户端</DialogTitle>
+                        <DialogTitle>{editing ? '编辑 OAuth 客户端' : '注册 OAuth 客户端'}</DialogTitle>
                         <DialogDescription>配置第三方应用的标识、回调白名单与权限范围</DialogDescription>
                     </DialogHeader>
                     <DialogBody className="space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="client-id">Client ID</Label>
-                            <Input id="client-id" value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="hub-desktop" />
+                            <Label htmlFor="client-id">Client ID（留空自动生成）</Label>
+                            <div className="flex gap-2">
+                                <Input id="client-id" value={clientId} readOnly={!!editing}
+                                       onChange={(e) => setClientId(e.target.value)} placeholder="留空生成 hub-*"
+                                       data-testid="oauth-client-id-input"/>
+                                {!editing && <Button type="button" variant="outline" onClick={() => setClientId(makeClientId())}
+                                                     data-testid="oauth-generate-id">生成</Button>}
+                            </div>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="client-name">名称</Label>
-                            <Input id="client-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="orig-hub" />
+                            <Input id="client-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="orig-hub"
+                                   data-testid="oauth-name-input"/>
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="redirect-uris">回调地址白名单（每行一个，支持前缀）</Label>
-                            <Textarea id="redirect-uris" rows={3} value={uris} onChange={(e) => setUris(e.target.value)} />
+                            <Label htmlFor="redirect-uris">回调地址白名单（每行一个；回环主机可动态端口，其余须精确 https）</Label>
+                            <Textarea id="redirect-uris" rows={3} value={uris} onChange={(e) => setUris(e.target.value)}
+                                      data-testid="oauth-uris-input"/>
                         </div>
                         <div className="space-y-2">
                             <Label>权限范围</Label>
@@ -132,8 +255,9 @@ export default function OAuthClients() {
                     </DialogBody>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setOpen(false)}>取消</Button>
-                        <Button onClick={() => register.mutate()} disabled={register.isPending || !clientId || !name}>
-                            {register.isPending ? '保存中…' : '保存'}
+                        <Button onClick={() => save.mutate()} disabled={save.isPending || !name || scopes.length === 0}
+                                data-testid="oauth-save-client">
+                            {save.isPending ? '保存中…' : '保存'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

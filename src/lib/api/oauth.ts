@@ -46,7 +46,19 @@ export const oauthApi = {
     /** List registered clients (admin). */
     listClients: () => api.get<{clients: OAuthClient[]}>('/oauth/clients'),
 
-    /** Register a client (admin). */
-    registerClient: (data: Omit<OAuthClient, 'enabled'>) =>
-        api.post<{client_id: string}>('/oauth/clients', data),
+    /** Register a client (admin). BUG-504: client_id optional, server generates hub-*. */
+    registerClient: (data: Partial<OAuthClient>) =>
+        api.post<OAuthClient>('/oauth/clients', data),
+
+    /** Edit name / redirect_uris / scopes (admin, BUG-504). */
+    updateClient: (clientId: string, data: Pick<OAuthClient, 'name' | 'redirect_uris' | 'scopes'>) =>
+        api.put<OAuthClient>(`/oauth/clients/${encodeURIComponent(clientId)}`, data),
+
+    /** Toggle enabled (admin, BUG-504). */
+    toggleClient: (clientId: string) =>
+        api.post<OAuthClient>(`/oauth/clients/${encodeURIComponent(clientId)}/toggle`),
+
+    /** Delete a client (admin, BUG-504). */
+    deleteClient: (clientId: string) =>
+        api.del<{deleted: boolean}>(`/oauth/clients/${encodeURIComponent(clientId)}`),
 };
