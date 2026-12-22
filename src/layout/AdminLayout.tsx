@@ -27,10 +27,11 @@ import {
     Layers,
     Layout,
     Plus,
-    Zap,
     PanelLeft,
     Search,
     BadgeDollarSign,
+    ChevronDown,
+    ChevronRight,
 } from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {getFullUrl} from '@/lib/utils';
@@ -48,6 +49,7 @@ interface NavItem {
     label: string;
     path: string;
     tabMatch?: string;
+    parentId?: string;
 }
 
 interface NavSection {
@@ -55,6 +57,19 @@ interface NavSection {
     header?: string;
     items: NavItem[];
 }
+
+// BUG-500: collapsed section IDs persist across reloads.
+const NAV_COLLAPSED_KEY = 'origstudio:admin-nav-collapsed';
+const readCollapsedGroups = (): string[] => {
+    if (typeof window === 'undefined') return [];
+    try {
+        const raw = window.localStorage.getItem(NAV_COLLAPSED_KEY);
+        const parsed = JSON.parse(raw || '[]');
+        return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+    } catch {
+        return [];
+    }
+};
 
 // ─── Sidebar (memoized — only re-renders when pathname or collapse state changes) ───
 
@@ -134,8 +149,9 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
                 // R-S3: internal style-guide is dev/staging only — hidden in production builds.
                 ...(import.meta.env.DEV ? [{id: "style-guide", icon: Layers, label: t('admin.styleGuide', '组件规范'), path: "/admin/style-guide"}] : []),
                 {id: "settings", icon: Settings, label: t('admin.settings'), path: "/admin/settings"},
-                // BUG-493: OAuth 2.0 client management (third-party authorization).
-                {id: "oauth-clients", icon: Shield, label: t('admin.oauthClients', 'OAuth 客户端'), path: "/admin/settings/oauth"},
+                // BUG-493/500: OAuth 2.0 client management is a child of Settings,
+                // preserving the direct URL /admin/settings/oauth.
+                {id: "oauth-clients", icon: Shield, label: t('admin.oauthClients', 'OAuth 客户端'), path: "/admin/settings/oauth", parentId: "settings"},
             ],
         },
     ], [t, featureFlags]);
@@ -147,14 +163,50 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
         [navSections],
     );
 
-    const isActive = (item: NavItem) => {
-        if (item.path === "/admin") return pathname === "/admin";
-        if (item.tabMatch) {
-            const sp = new URLSearchParams(window.location.search);
-            return pathname === item.path && sp.get("tab") === item.tabMatch;
+    // BUG-500: exact match wins over prefix match; child items only match exactly.
+    // Prevents /admin/settings and /admin/settings/oauth from both highlighting.
+    const activeItem = useMemo(() => {
+        const sp = new URLSearchParams(window.location.search);
+        const candidates = visibleNavSections.flatMap(s => s.items).filter(item => {
+            if (item.path === "/admin") return pathname === "/admin";
+            if (item.tabMatch) return pathname === item.path && sp.get("tab") === item.tabMatch;
+            if (item.parentId) return pathname === item.path;
+            return pathname === item.path || pathname.startsWith(`${item.path}/`);
+        });
+        return candidates.sort((a, b) => {
+            const exactDelta = (pathname === b.path ? 1 : 0) - (pathname === a.path ? 1 : 0);
+            if (exactDelta !== 0) return exactDelta;
+            return b.path.length - a.path.length;
+        })[0] ?? null;
+    }, [visibleNavSections, pathname]);
+    const isActive = (item: NavItem) => activeItem?.path === item.path;
+
+    const [collapsedGroups, setCollapsedGroups] = useState<string[]>(readCollapsedGroups);
+    useEffect(() => {
+        try {
+            window.localStorage.setItem(NAV_COLLAPSED_KEY, JSON.stringify(collapsedGroups));
+        } catch {
+            // ignore storage quota / private mode
         }
-        return pathname.startsWith(item.path);
-    };
+    }, [collapsedGroups]);
+
+    const toggleGroup = useCallback((sectionId: string) => {
+        setCollapsedGroups(prev =>
+            prev.includes(sectionId) ? prev.filter(id => id !== sectionId) : [...prev, sectionId],
+        );
+    }, []);
+
+    // Auto-expand the section containing the active route (or its active child).
+    useEffect(() => {
+        const activeSections = visibleNavSections
+            .filter(section => section.items.some(item => item.path === activeItem?.path))
+            .map(section => section.id);
+        if (activeSections.length === 0) return;
+        setCollapsedGroups(prev => {
+            const next = prev.filter(id => !activeSections.includes(id));
+            return next.length === prev.length ? prev : next;
+        });
+    }, [activeItem, visibleNavSections]);
 
     return (
         <aside className={`${collapsed ? 'w-20' : 'w-[240px]'} bg-sidebar flex-shrink-0 flex flex-col transition-all duration-300 border-r border-sidebar-border fixed inset-y-0 left-0 z-40`}>
@@ -178,64 +230,69 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
 
 
             {/* Navigation */}
-            <nav className="flex-1 overflow-y-auto sidebar-scrollbar py-4">
-                {visibleNavSections.map(section => (
-                    <div key={section.id} data-testid={`nav-section-${section.id}`}>
-                        {section.header && !collapsed && (
-                            <div
-                                data-testid={`nav-header-${section.id}`}
-                                className="pt-4 pb-2 px-4 text-[11px] uppercase tracking-[0.05em] font-bold text-sidebar-foreground/50"
-                            >
-                                {section.header}
-                            </div>
-                        )}
-                        <ul className="space-y-0.5">
-                            {section.items.map((item) => {
-                                const active = isActive(item);
-                                return (
-                                    <li key={item.path}>
-                                        <Link
-                                            to={item.path}
-                                            className={`cursor-pointer flex items-center gap-3 w-full transition-all ${
-                                                collapsed ? 'justify-center px-2 py-2 mx-auto' : 'px-4 py-2'
-                                            } ${
-                                                active
-                                                    ? 'bg-sidebar-accent/20 text-sidebar-accent-foreground border-l-4 border-sidebar-accent font-semibold'
-                                                    : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/10 border-l-4 border-transparent'
-                                            }`}
-                                            title={collapsed ? item.label : undefined}
-                                        >
-                                            <item.icon size={20} className="flex-shrink-0"/>
-                                            {!collapsed && <span className="text-sm truncate">{item.label}</span>}
-                                        </Link>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                ))}
+            <nav className="flex-1 overflow-y-auto sidebar-scrollbar py-4" data-testid="admin-sidebar-nav">
+                {visibleNavSections.map(section => {
+                    const expanded = collapsed || !collapsedGroups.includes(section.id);
+                    return (
+                        <div key={section.id} data-testid={`nav-section-${section.id}`}>
+                            {section.header && !collapsed && (
+                                <button
+                                    type="button"
+                                    data-testid={`nav-header-${section.id}`}
+                                    data-expanded={expanded ? 'true' : 'false'}
+                                    aria-expanded={expanded}
+                                    onClick={() => toggleGroup(section.id)}
+                                    className="w-full flex items-center justify-between pt-4 pb-2 px-4 text-[11px] uppercase tracking-[0.05em] font-bold text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors"
+                                >
+                                    <span>{section.header}</span>
+                                    {expanded ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
+                                </button>
+                            )}
+                            {expanded && (
+                                <ul className="space-y-0.5" data-testid={`nav-items-${section.id}`}>
+                                    {section.items.map((item) => {
+                                        const active = isActive(item);
+                                        const isChild = !collapsed && !!item.parentId;
+                                        return (
+                                            <li key={item.path}>
+                                                <Link
+                                                    to={item.path}
+                                                    data-testid={`nav-link-${item.id}`}
+                                                    data-nav-active={active ? 'true' : 'false'}
+                                                    className={`cursor-pointer flex items-center gap-3 w-full transition-all ${
+                                                        collapsed
+                                                            ? 'justify-center px-2 py-2 mx-auto'
+                                                            : isChild
+                                                                ? 'pl-10 pr-4 py-1.5'
+                                                                : 'px-4 py-2'
+                                                    } ${
+                                                        active
+                                                            ? 'bg-sidebar-accent/20 text-sidebar-accent-foreground border-l-4 border-sidebar-accent font-semibold'
+                                                            : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/10 border-l-4 border-transparent'
+                                                    }`}
+                                                    title={collapsed ? item.label : undefined}
+                                                >
+                                                    <item.icon size={isChild ? 16 : 20} className="flex-shrink-0"/>
+                                                    {!collapsed && <span className="text-sm truncate">{item.label}</span>}
+                                                </Link>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            )}
+                        </div>
+                    );
+                })}
             </nav>
 
-            {/* System Health */}
-            {!collapsed && (
-                <div className="p-4 bg-sidebar-accent/10 flex-shrink-0">
-                    <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 rounded bg-sidebar-accent/20 flex items-center justify-center">
-                            <Zap size={16} className="text-sidebar-accent"/>
-                        </div>
-                        <div>
-                            <div className="text-[12px] font-bold text-sidebar-foreground">{t('admin.systemHealth', '系统健康')}</div>
-                            <div className="text-[10px] text-sidebar-accent">99.98% {t('admin.operational', '运行正常')}</div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Bottom Actions: Exit only (collapse moved to TopBar near search) */}
-            <div className={`${collapsed ? 'p-2' : 'px-4 py-2'} border-t border-sidebar-border flex-shrink-0`}>
+            {/* Bottom Actions: single row only (BUG-500; collapse lives in TopBar) */}
+            <div
+                data-testid="admin-sidebar-footer"
+                className={`${collapsed ? 'p-2' : 'px-4 py-2'} border-t border-sidebar-border flex-shrink-0`}
+            >
                 <Link
                     to="/"
-                    className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3 px-2 py-2'} text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/10 rounded-lg transition-colors`}
+                    className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3 px-2 py-1'} text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/10 rounded-lg transition-colors`}
                 >
                     <LogOut size={20}/>
                     {!collapsed && <span className="text-sm font-medium">{t('admin.exitAdmin')}</span>}
