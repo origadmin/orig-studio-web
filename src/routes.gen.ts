@@ -69,7 +69,7 @@ import { Route as AuthenticatedPortalMeIndexRouteImport } from "./routes/_authen
 import { Route as AuthenticatedPortalArticlesIndexRouteImport } from "./routes/_authenticated/_portal/articles/index";
 import { Route as AuthenticatedAdminTranscodingStatusRouteImport } from "./routes/_authenticated/admin/transcoding.status";
 import { Route as AuthenticatedAdminTranscodingProfilesRouteImport } from "./routes/_authenticated/admin/transcoding.profiles";
-import { Route as AuthenticatedAdminSettingsOauthRouteImport } from "./routes/_authenticated/admin/settings.oauth";
+import { Route as AuthenticatedAdminSettingsOauthRouteImport } from "./routes/_authenticated/admin/settings_/oauth";
 import { Route as AuthenticatedAdminMediaIdRouteImport } from "./routes/_authenticated/admin/media/$id";
 import { Route as AuthenticatedAdminArticlesNewRouteImport } from "./routes/_authenticated/admin/articles/new";
 import { Route as AuthenticatedPortalSettingsProfileRouteImport } from "./routes/_authenticated/_portal/settings.profile";
@@ -418,9 +418,9 @@ const AuthenticatedAdminTranscodingProfilesRoute =
   } as any);
 const AuthenticatedAdminSettingsOauthRoute =
   AuthenticatedAdminSettingsOauthRouteImport.update({
-    id: "/oauth",
-    path: "/oauth",
-    getParentRoute: () => AuthenticatedAdminSettingsRoute,
+    id: "/settings_/oauth",
+    path: "/settings/oauth",
+    getParentRoute: () => AuthenticatedAdminRoute,
   } as any);
 const AuthenticatedAdminMediaIdRoute =
   AuthenticatedAdminMediaIdRouteImport.update({
@@ -589,7 +589,7 @@ export interface FileRoutesByFullPath {
   "/admin/playlists": typeof AuthenticatedAdminPlaylistsRoute;
   "/admin/portal": typeof AuthenticatedAdminPortalRoute;
   "/admin/promotion": typeof AuthenticatedAdminPromotionRoute;
-  "/admin/settings": typeof AuthenticatedAdminSettingsRouteWithChildren;
+  "/admin/settings": typeof AuthenticatedAdminSettingsRoute;
   "/admin/style-guide": typeof AuthenticatedAdminStyleGuideRoute;
   "/admin/tags": typeof AuthenticatedAdminTagsRoute;
   "/admin/transcoding": typeof AuthenticatedAdminTranscodingRouteWithChildren;
@@ -664,7 +664,7 @@ export interface FileRoutesByTo {
   "/admin/playlists": typeof AuthenticatedAdminPlaylistsRoute;
   "/admin/portal": typeof AuthenticatedAdminPortalRoute;
   "/admin/promotion": typeof AuthenticatedAdminPromotionRoute;
-  "/admin/settings": typeof AuthenticatedAdminSettingsRouteWithChildren;
+  "/admin/settings": typeof AuthenticatedAdminSettingsRoute;
   "/admin/style-guide": typeof AuthenticatedAdminStyleGuideRoute;
   "/admin/tags": typeof AuthenticatedAdminTagsRoute;
   "/admin/transcoding": typeof AuthenticatedAdminTranscodingRouteWithChildren;
@@ -748,7 +748,7 @@ export interface FileRoutesById {
   "/_authenticated/admin/playlists": typeof AuthenticatedAdminPlaylistsRoute;
   "/_authenticated/admin/portal": typeof AuthenticatedAdminPortalRoute;
   "/_authenticated/admin/promotion": typeof AuthenticatedAdminPromotionRoute;
-  "/_authenticated/admin/settings": typeof AuthenticatedAdminSettingsRouteWithChildren;
+  "/_authenticated/admin/settings": typeof AuthenticatedAdminSettingsRoute;
   "/_authenticated/admin/style-guide": typeof AuthenticatedAdminStyleGuideRoute;
   "/_authenticated/admin/tags": typeof AuthenticatedAdminTagsRoute;
   "/_authenticated/admin/transcoding": typeof AuthenticatedAdminTranscodingRouteWithChildren;
@@ -776,7 +776,7 @@ export interface FileRoutesById {
   "/_authenticated/_portal/settings/profile": typeof AuthenticatedPortalSettingsProfileRoute;
   "/_authenticated/admin/articles/new": typeof AuthenticatedAdminArticlesNewRoute;
   "/_authenticated/admin/media/$id": typeof AuthenticatedAdminMediaIdRoute;
-  "/_authenticated/admin/settings/oauth": typeof AuthenticatedAdminSettingsOauthRoute;
+  "/_authenticated/admin/settings_/oauth": typeof AuthenticatedAdminSettingsOauthRoute;
   "/_authenticated/admin/transcoding/profiles": typeof AuthenticatedAdminTranscodingProfilesRoute;
   "/_authenticated/admin/transcoding/status": typeof AuthenticatedAdminTranscodingStatusRoute;
   "/_authenticated/_portal/articles/": typeof AuthenticatedPortalArticlesIndexRoute;
@@ -1017,7 +1017,7 @@ export interface FileRouteTypes {
     | "/_authenticated/_portal/settings/profile"
     | "/_authenticated/admin/articles/new"
     | "/_authenticated/admin/media/$id"
-    | "/_authenticated/admin/settings/oauth"
+    | "/_authenticated/admin/settings_/oauth"
     | "/_authenticated/admin/transcoding/profiles"
     | "/_authenticated/admin/transcoding/status"
     | "/_authenticated/_portal/articles/"
@@ -1461,12 +1461,12 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedAdminTranscodingProfilesRouteImport;
       parentRoute: typeof AuthenticatedAdminTranscodingRoute;
     };
-    "/_authenticated/admin/settings/oauth": {
-      id: "/_authenticated/admin/settings/oauth";
-      path: "/oauth";
+    "/_authenticated/admin/settings_/oauth": {
+      id: "/_authenticated/admin/settings_/oauth";
+      path: "/settings/oauth";
       fullPath: "/admin/settings/oauth";
       preLoaderRoute: typeof AuthenticatedAdminSettingsOauthRouteImport;
-      parentRoute: typeof AuthenticatedAdminSettingsRoute;
+      parentRoute: typeof AuthenticatedAdminRoute;
     };
     "/_authenticated/admin/media/$id": {
       id: "/_authenticated/admin/media/$id";
@@ -1835,20 +1835,6 @@ const AuthenticatedAdminMediaRouteRouteWithChildren =
     AuthenticatedAdminMediaRouteRouteChildren,
   );
 
-interface AuthenticatedAdminSettingsRouteChildren {
-  AuthenticatedAdminSettingsOauthRoute: typeof AuthenticatedAdminSettingsOauthRoute;
-}
-
-const AuthenticatedAdminSettingsRouteChildren: AuthenticatedAdminSettingsRouteChildren =
-  {
-    AuthenticatedAdminSettingsOauthRoute: AuthenticatedAdminSettingsOauthRoute,
-  };
-
-const AuthenticatedAdminSettingsRouteWithChildren =
-  AuthenticatedAdminSettingsRoute._addFileChildren(
-    AuthenticatedAdminSettingsRouteChildren,
-  );
-
 interface AuthenticatedAdminTranscodingRouteChildren {
   AuthenticatedAdminTranscodingProfilesRoute: typeof AuthenticatedAdminTranscodingProfilesRoute;
   AuthenticatedAdminTranscodingStatusRoute: typeof AuthenticatedAdminTranscodingStatusRoute;
@@ -1883,12 +1869,13 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminPlaylistsRoute: typeof AuthenticatedAdminPlaylistsRoute;
   AuthenticatedAdminPortalRoute: typeof AuthenticatedAdminPortalRoute;
   AuthenticatedAdminPromotionRoute: typeof AuthenticatedAdminPromotionRoute;
-  AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRouteWithChildren;
+  AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute;
   AuthenticatedAdminStyleGuideRoute: typeof AuthenticatedAdminStyleGuideRoute;
   AuthenticatedAdminTagsRoute: typeof AuthenticatedAdminTagsRoute;
   AuthenticatedAdminTranscodingRoute: typeof AuthenticatedAdminTranscodingRouteWithChildren;
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute;
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute;
+  AuthenticatedAdminSettingsOauthRoute: typeof AuthenticatedAdminSettingsOauthRoute;
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
@@ -1910,13 +1897,14 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminPlaylistsRoute: AuthenticatedAdminPlaylistsRoute,
   AuthenticatedAdminPortalRoute: AuthenticatedAdminPortalRoute,
   AuthenticatedAdminPromotionRoute: AuthenticatedAdminPromotionRoute,
-  AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRouteWithChildren,
+  AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminStyleGuideRoute: AuthenticatedAdminStyleGuideRoute,
   AuthenticatedAdminTagsRoute: AuthenticatedAdminTagsRoute,
   AuthenticatedAdminTranscodingRoute:
     AuthenticatedAdminTranscodingRouteWithChildren,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+  AuthenticatedAdminSettingsOauthRoute: AuthenticatedAdminSettingsOauthRoute,
 };
 
 const AuthenticatedAdminRouteWithChildren =

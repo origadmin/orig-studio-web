@@ -8,7 +8,7 @@ import {Spinner} from '@/components/ui/spinner';
 
 const Page = lazy(() => import('@/pages/admin/OAuthClients'));
 
-export const Route = createFileRoute('/_authenticated/admin/settings/oauth')({
+export const Route = createFileRoute('/_authenticated/admin/settings_/oauth')({
     component: () => (
         <Suspense fallback={<div className="flex min-h-[40vh] items-center justify-center"><Spinner/></div>}>
             <Page/>
