@@ -8,6 +8,7 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent, CardHeader, CardTitle, CardDescription} from '@/components/ui/card';
 import {Input} from '@/components/ui/input';
+import {Textarea} from '@/components/ui/textarea';
 import {Label} from '@/components/ui/label';
 import {Badge} from '@/components/ui/badge';
 import {Checkbox} from '@/components/ui/checkbox';
@@ -50,7 +51,7 @@ export default function OAuthClients() {
     const toggleScope = (s: string) => setScopes((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
 
     return (
-        <div className="space-y-6">
+        <div className="p-4 md:p-6 space-y-6">
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                     <div>
@@ -94,7 +95,7 @@ export default function OAuthClients() {
             </Card>
 
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>注册 OAuth 客户端</DialogTitle>
                         <DialogDescription>配置第三方应用的标识、回调白名单与权限范围</DialogDescription>
@@ -110,7 +111,7 @@ export default function OAuthClients() {
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="redirect-uris">回调地址白名单（每行一个，支持前缀）</Label>
-                            <Input id="redirect-uris" value={uris} onChange={(e) => setUris(e.target.value)} />
+                            <Textarea id="redirect-uris" rows={3} value={uris} onChange={(e) => setUris(e.target.value)} />
                         </div>
                         <div className="space-y-2">
                             <Label>权限范围</Label>

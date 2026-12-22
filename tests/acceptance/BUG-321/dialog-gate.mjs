@@ -8,9 +8,12 @@
  *      header/footer);
  *   2. the dialog's bottom edge is at least MIN_BOTTOM_GAP away from the last
  *      child's bottom — the BUG-363 class, where a hand-rolled body had no
- *      vertical padding and the actions sat flush against the dialog bottom.
- * Any dialog composed from DialogHeader/DialogBody/DialogFooter satisfies both
- * by construction; a hand-written wrapper usually does not.
+ *      vertical padding and the actions sat flush against the dialog bottom;
+ *   3. the dialog's width stays within MAX_DIALOG_WIDTH at 1440x900 — the
+ *      BUG-501 class, where conflicting max-w utilities stretched a dialog to
+ *      nearly the full viewport.
+ * Any dialog composed from DialogHeader/DialogBody/DialogFooter satisfies all
+ * three by construction; a hand-written wrapper usually does not.
  *
  * Run from web/:  NODE_PATH=./node_modules node tests/acceptance/BUG-321/dialog-gate.mjs
  * Env: FRONTEND_URL (default http://localhost:8080)
@@ -27,6 +30,7 @@ mkdirSync(OUT, { recursive: true });
 
 const TOL = 2; // px, left-edge spread
 const MIN_BOTTOM_GAP = 8; // px, dialog bottom edge to the last child's bottom (BUG-363)
+const MAX_DIALOG_WIDTH = 672; // px at 1440x900 (max-w-2xl ceiling; BUG-501)
 
 // ---------------------------------------------------------------------------
 // Phase 0 — STATIC composition scan (BUG-367).
@@ -312,10 +316,12 @@ for (const item of registry) {
     row.measured = m;
     const leftOk = !m.error && m.spread <= TOL;
     const bottomOk = !m.error && m.bottomGap >= MIN_BOTTOM_GAP;
-    row.pass = leftOk && bottomOk;
+    // BUG-501: a full-viewport dialog escaped the edge-only guard; enforce a width ceiling.
+    const widthOk = !m.error && m.dialog.w <= MAX_DIALOG_WIDTH;
+    row.pass = leftOk && bottomOk && widthOk;
     row.reason = m.error
       ? m.error
-      : `left spread ${m.spread}px (tol ${TOL}px), bottom gap ${m.bottomGap}px (min ${MIN_BOTTOM_GAP}px)`;
+      : `left spread ${m.spread}px (tol ${TOL}px), bottom gap ${m.bottomGap}px (min ${MIN_BOTTOM_GAP}px), width ${m.dialog.w}px (max ${MAX_DIALOG_WIDTH}px)`;
     await page.screenshot({ path: join(OUT, `gate-${item.name}.png`) });
   } catch (e) {
     row.pass = false;
