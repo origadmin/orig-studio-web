@@ -6,6 +6,7 @@ import {api, setAuth} from "@/lib/request";
 import {useAuth} from "@/hooks/useAuth";
 import {useBranding} from "@/hooks/useBranding";
 import {resolveUserRoles} from "@/lib/role-utils";
+import {safeNavigate} from "@/lib/navigation";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from "@/components/ui/card";
@@ -57,10 +58,16 @@ const SignInPage = () => {
             });
 
             // Navigate to redirect target or home page
-            // Security: only allow internal paths (starting with /)
+            // Security: only allow internal paths (starting with /, not //).
+            // REV-B B2 (BUG-507): OAuth authorize URLs carry query parameters;
+            // a full-page navigation through the single gate preserves them.
             const redirectUrl = search.redirect;
-            if (redirectUrl && redirectUrl.startsWith('/')) {
-                navigate({to: redirectUrl});
+            if (redirectUrl && redirectUrl.startsWith('/') && !redirectUrl.startsWith('//')) {
+                if (redirectUrl.startsWith('/oauth/authorize')) {
+                    safeNavigate(redirectUrl);
+                } else {
+                    navigate({to: redirectUrl});
+                }
             } else {
                 navigate({to: "/"});
             }

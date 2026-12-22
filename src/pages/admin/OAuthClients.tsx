@@ -1,10 +1,11 @@
 /**
- * BUG-493/503/504: OAuth 2.0 client management (admin). Single management
- * surface for third-party clients: structured client list, real CRUD actions,
- * and a usable hub authorize link. All dialogs use the DS primitives
+ * BUG-493/503/504 + REV-B B4 (BUG-509): OAuth connection and authorization
+ * management (admin). The built-in hub public client requires zero Client
+ * configuration; generic third-party CRUD remains a platform capability but
+ * is never a prerequisite for hub authorization. All dialogs use DS primitives
  * (BUG-321/363/367/501 geometry guard).
  */
-import {useMemo, useState} from 'react';
+import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {SettingsPageHeader, SettingsTabsNav} from './SettingsShell';
@@ -23,6 +24,7 @@ import {oauthApi, type OAuthClient} from '@/lib/api/oauth';
 
 const ALL_SCOPES = ['media.upload', 'media.read'];
 const DEFAULT_URIS = 'http://127.0.0.1:/oauth/callback';
+const HUB_CLIENT_ID = 'orighub-desktop';
 
 // BUG-504 C1: client-side ID generator mirrors the server's hub-<24 hex>.
 function makeClientId(): string {
@@ -67,16 +69,9 @@ export default function OAuthClients() {
     });
     const clients = data?.clients || [];
 
-    // BUG-503 L3: derive a real, usable authorize URL from the first client.
-    const authorizeUrl = useMemo(() => {
-        const first = clients[0];
-        const cid = first?.client_id || '<client_id>';
-        const uri = first?.redirect_uris?.[0] || 'http://127.0.0.1:49152/oauth/callback';
-        const scope = (first?.scopes?.length ? first.scopes : ['media.upload']).join(' ');
-        const base = typeof window !== 'undefined' ? window.location.origin : '';
-        return `${base}/oauth/authorize?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(uri)}` +
-            `&code_challenge=<S256(challenge)>&code_challenge_method=S256&scope=${encodeURIComponent(scope)}`;
-    }, [clients]);
+    // REV-B B4: read-only view of the code-authoritative built-in hub client.
+    const hubClient = clients.find((c: OAuthClient) => c.client_id === HUB_CLIENT_ID);
+    const otherClients = clients.filter((c: OAuthClient) => c.client_id !== HUB_CLIENT_ID);
 
     const payload = () => ({
         name,
@@ -138,32 +133,57 @@ export default function OAuthClients() {
         <div className="p-8">
             {/* BUG-502: same page shell and 9-item TAB bar as /admin/settings */}
             <SettingsPageHeader
-                title="OAuth 客户端管理"
-                description="注册可访问你账户的第三方应用（如 orig-hub）"
+                title="OAuth 连接与授权管理"
+                description="orig-hub 内置客户端免配置授权登录；通用第三方客户端管理在下方"
                 currentCrumb={t('admin.oauthClients', 'OAuth 客户端')}
-                actions={<Button onClick={openCreate} data-testid="oauth-create-button">注册客户端</Button>}
             />
             <SettingsTabsNav active="oauth"/>
 
             <div className="space-y-6 mt-6">
-                {/* BUG-503 L1/L2: structured client list with header + count */}
+                {/* REV-B B4: built-in hub connection card (read-only, zero Client input) */}
+                <Card data-testid="oauth-hub-connection-card">
+                    <CardHeader>
+                        <CardTitle>orig-hub 连接</CardTitle>
+                        <CardDescription>无需填写任何 Client ID 或 Secret：在 orig-hub 设置页填写本服务地址后点击「连接」，在浏览器完成授权登录即可上传媒体，随时可断开/撤销</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <div className="flex items-center gap-2 text-sm min-w-0">
+                            <span className="font-medium">内置客户端</span>
+                            <code className="truncate" data-testid="oauth-hub-client-id">{HUB_CLIENT_ID}</code>
+                            <Badge variant="outline">只读</Badge>
+                            <Badge variant={hubClient?.enabled === false ? 'secondary' : 'default'} data-testid="oauth-hub-status">
+                                {hubClient?.enabled === false ? '停用' : '已启用'}
+                            </Badge>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                            {(hubClient?.scopes || ALL_SCOPES).map((s) => <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>)}
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                            {(hubClient?.redirect_uris || [DEFAULT_URIS]).map((u) => <Badge key={u} variant="outline" className="text-xs break-all">{u}</Badge>)}
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {/* BUG-503 L1/L2 + REV-B B4: generic third-party clients (not a hub prerequisite) */}
                 <Card data-testid="oauth-clients-card">
                     <CardHeader className="flex flex-row items-center justify-between">
                         <div>
-                            <CardTitle>已注册客户端</CardTitle>
-                            <CardDescription>管理第三方应用的回调白名单、权限范围与启用状态</CardDescription>
+                            <CardTitle>通用第三方客户端</CardTitle>
+                            <CardDescription>管理其他第三方应用的回调白名单、权限范围与启用状态；orig-hub 无需在此注册</CardDescription>
                         </div>
-                        <Badge variant="outline" data-testid="oauth-client-count">{clients.length}</Badge>
+                        <div className="flex items-center gap-2">
+                            <Badge variant="outline" data-testid="oauth-client-count">{otherClients.length}</Badge>
+                            <Button variant="outline" size="sm" onClick={openCreate} data-testid="oauth-create-button">注册客户端</Button>
+                        </div>
                     </CardHeader>
                     <CardContent>
-                        {isLoading ? <p className="text-sm text-muted-foreground">加载中…</p> : clients.length === 0 ? (
+                        {isLoading ? <p className="text-sm text-muted-foreground">加载中…</p> : otherClients.length === 0 ? (
                             <div className="flex items-center justify-between rounded-md border border-dashed p-4" data-testid="oauth-empty-state">
-                                <p className="text-sm text-muted-foreground">尚无已注册客户端，注册后即可为 orig-hub 等应用发起授权</p>
-                                <Button variant="outline" size="sm" onClick={openCreate} data-testid="oauth-empty-register">注册客户端</Button>
+                                <p className="text-sm text-muted-foreground">尚无其他第三方客户端；orig-hub 使用内置客户端，无需注册即可连接</p>
                             </div>
                         ) : (
                             <ul className="space-y-3" data-testid="oauth-client-list">
-                                {clients.map((c: OAuthClient) => (
+                                {otherClients.map((c: OAuthClient) => (
                                     <li key={c.client_id} className="rounded-md border p-3 space-y-2" data-testid="oauth-client-row">
                                         <div className="flex items-center justify-between gap-3">
                                             <div className="flex items-center gap-2 min-w-0">
@@ -199,19 +219,6 @@ export default function OAuthClients() {
                                 ))}
                             </ul>
                         )}
-                    </CardContent>
-                </Card>
-
-                {/* BUG-503 L3/L4: usable authorize entry + copy action */}
-                <Card data-testid="oauth-authorize-card">
-                    <CardHeader>
-                        <CardTitle>授权入口</CardTitle>
-                        <CardDescription>第三方应用通过此 URL 发起 PKCE（S256）授权；回环回调白名单按精确路径匹配，端口可动态分配</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                        <code className="text-xs break-all block" data-testid="oauth-authorize-url">{authorizeUrl}</code>
-                        <Button variant="outline" size="sm" onClick={() => copyText(authorizeUrl, '授权链接已复制')}
-                                data-testid="oauth-copy-authorize">复制授权链接</Button>
                     </CardContent>
                 </Card>
             </div>

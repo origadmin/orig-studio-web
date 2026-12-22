@@ -77,9 +77,10 @@ export default function Consent() {
                 state: params.state,
             });
             setState('approved');
-            const sep = res.redirect_uri?.includes('?') ? '&' : '?';
-            const statePart = params.state ? '&state=' + encodeURIComponent(params.state) : '';
-            safeNavigate(res.redirect_uri + sep + 'code=' + encodeURIComponent(res.code) + statePart);
+            // REV-B B3 (BUG-508): backend /consent is the sole constructor of
+            // the loopback redirect (single code + state). Appending again here
+            // duplicated both query parameters on the hub callback.
+            safeNavigate(res.redirect_uri);
         } catch (e) {
             setError((e as Error)?.message || '授权失败');
             setState('error');

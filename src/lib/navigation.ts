@@ -69,7 +69,13 @@ let authRedirectDone = false;
  */
 export function redirectToSignin(): void {
     if (authRedirectDone || isAuthPage()) return;
-    if (safeNavigate('/auth/signin')) {
+    // REV-B B2 (BUG-507): an OAuth authorization request must survive login.
+    // Carry the full authorize URL as redirect so sign-in returns to consent.
+    let target = '/auth/signin';
+    if (hasWindow() && normalizePath(window.location.pathname) === '/oauth/authorize') {
+        target += '?redirect=' + encodeURIComponent(window.location.pathname + window.location.search);
+    }
+    if (safeNavigate(target)) {
         authRedirectDone = true;
     }
 }
