@@ -67,6 +67,7 @@ import {Separator} from '@/components/ui/separator';
 import {Progress} from '@/components/ui/progress';
 import {Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator} from '@/components/ui/breadcrumb';
 import {Link} from '@tanstack/react-router';
+import {SettingsPageHeader, SettingsTabsNav, useSettingsTab} from './SettingsShell';
 
 interface FormData {
     base_urls: string[];
@@ -259,17 +260,6 @@ const defaultFormData: FormData = {
     feature_ads: true,
 };
 
-const tabs = [
-    {id: 'general', labelKey: 'settings.tabs.general'},
-    {id: 'storage', labelKey: 'settings.tabs.storage'},
-    {id: 'media', labelKey: 'settings.tabs.media'},
-    {id: 'email', labelKey: 'settings.tabs.email'},
-    {id: 'security', labelKey: 'settings.tabs.security'},
-    {id: 'modules', labelKey: 'settings.tabs.modules'},
-    {id: 'features', labelKey: 'settings.tabs.features'},
-    {id: 'system', labelKey: 'settings.tabs.system'},
-];
-
 const Settings: React.FC = () => {
     const b = useBranding();
     const formatBytes = (n: number): string => {
@@ -285,7 +275,7 @@ const Settings: React.FC = () => {
     };
     const {t} = useTranslation();
     const queryClient = useQueryClient();
-    const [activeTab, setActiveTab] = useState('general');
+    const activeTab = useSettingsTab();
     const [formData, setFormData] = useState<FormData>(defaultFormData);
     const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
     // BUG-484: a failed probe must show an explicit error state, never fake data.
@@ -654,61 +644,26 @@ const Settings: React.FC = () => {
                 </div>
             )}
 
-            {/* Breadcrumb */}
-            <Breadcrumb className="mb-4">
-                <BreadcrumbList>
-                    <BreadcrumbItem>
-                        <BreadcrumbLink asChild>
-                            <Link to="/admin">{t('admin.breadcrumb.dashboard', '仪表盘')}</Link>
-                        </BreadcrumbLink>
-                    </BreadcrumbItem>
-                    <BreadcrumbSeparator/>
-                    <BreadcrumbItem>
-                        <BreadcrumbPage>{t('admin.breadcrumb.settings', '系统设置')}</BreadcrumbPage>
-                    </BreadcrumbItem>
-                </BreadcrumbList>
-            </Breadcrumb>
-
-            {/* Page Title & Actions */}
-            <div className="flex items-center justify-between mb-6">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">{t('settings.title', 'System Settings')}</h1>
-                    <p className="text-sm text-muted-foreground mt-1">{t('settings.desc', 'Configure core system parameters and integrations.')}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                    <Button
-                        variant="outline"
-                        onClick={fetchSettings}
-                    >
-                        {t('settings.discard', 'Discard')}
-                    </Button>
-                    <Button
-                        onClick={handleSave}
-                        disabled={saving}
-                    >
-                        {saving ? (
-                            <Loader2 className="w-4 h-4 animate-spin"/>
-                        ) : (
-                            <Save className="w-4 h-4"/>
-                        )}
-                        {t('settings.saveChanges', 'Save Changes')}
-                    </Button>
-                </div>
-            </div>
+            {/* BUG-502: shared settings header and 9-item TAB bar */}
+            <SettingsPageHeader
+                title={t('settings.title', 'System Settings')}
+                description={t('settings.desc', 'Configure core system parameters and integrations.')}
+                actions={
+                    <>
+                        <Button variant="outline" onClick={fetchSettings}>
+                            {t('settings.discard', 'Discard')}
+                        </Button>
+                        <Button onClick={handleSave} disabled={saving}>
+                            {saving ? <Loader2 className="w-4 h-4 animate-spin"/> : <Save className="w-4 h-4"/>}
+                            {t('settings.saveChanges', 'Save Changes')}
+                        </Button>
+                    </>
+                }
+            />
 
             {/* Secondary Navigation (Tabs) */}
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="w-full justify-start rounded-t-xl rounded-b-none border-b bg-card p-0 h-auto">
-                    {tabs.map(tab => (
-                        <TabsTrigger
-                            key={tab.id}
-                            value={tab.id}
-                            className="px-6 py-3.5 text-sm data-[state=active]:font-semibold data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none rounded-none font-medium text-muted-foreground border-b-2 border-transparent hover:text-card-foreground hover:border-border transition-colors"
-                        >
-                            {tab.labelKey && t(tab.labelKey)}
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
+            <Tabs value={activeTab}>
+                <SettingsTabsNav active={activeTab}/>
 
                 {/* Content Area */}
                 <div className="space-y-6 mt-6">

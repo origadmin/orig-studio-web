@@ -4,7 +4,9 @@
  * use the DS primitives (BUG-321/363/367 geometry guard).
  */
 import {useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
+import {SettingsPageHeader, SettingsTabsNav} from './SettingsShell';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent, CardHeader, CardTitle, CardDescription} from '@/components/ui/card';
 import {Input} from '@/components/ui/input';
@@ -21,6 +23,7 @@ import {oauthApi, type OAuthClient} from '@/lib/api/oauth';
 const ALL_SCOPES = ['media.upload', 'media.read'];
 
 export default function OAuthClients() {
+    const {t} = useTranslation();
     const qc = useQueryClient();
     const [open, setOpen] = useState(false);
     const [clientId, setClientId] = useState('');
@@ -51,15 +54,18 @@ export default function OAuthClients() {
     const toggleScope = (s: string) => setScopes((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
 
     return (
-        <div className="p-4 md:p-6 space-y-6">
+        <div className="p-8">
+            {/* BUG-502: same page shell and 9-item TAB bar as /admin/settings */}
+            <SettingsPageHeader
+                title="OAuth 客户端管理"
+                description="注册可访问你账户的第三方应用（如 orig-hub）"
+                currentCrumb={t('admin.oauthClients', 'OAuth 客户端')}
+                actions={<Button onClick={() => setOpen(true)}>注册客户端</Button>}
+            />
+            <SettingsTabsNav active="oauth"/>
+
+            <div className="space-y-6 mt-6">
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                    <div>
-                        <CardTitle>OAuth 客户端管理</CardTitle>
-                        <CardDescription>注册可访问你账户的第三方应用（如 orig-hub）</CardDescription>
-                    </div>
-                    <Button onClick={() => setOpen(true)}>注册客户端</Button>
-                </CardHeader>
                 <CardContent>
                     {isLoading ? <p>加载中…</p> : (
                         <div className="space-y-3">
@@ -93,6 +99,7 @@ export default function OAuthClients() {
                     <code className="text-xs break-all">GET /oauth/authorize?client_id=...&redirect_uri=...&code_challenge=...&code_challenge_method=S256&scope=media.upload</code>
                 </CardContent>
             </Card>
+            </div>
 
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-md">
