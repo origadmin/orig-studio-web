@@ -146,16 +146,25 @@ export default function OAuthClients() {
                 <Card data-testid="oauth-hub-connection-card">
                     <CardHeader>
                         <CardTitle>orig-hub 连接</CardTitle>
-                        <CardDescription>无需填写任何 Client ID 或 Secret：在 orig-hub 设置页填写本服务地址后点击「连接」，在浏览器完成授权登录即可上传媒体，随时可断开/撤销</CardDescription>
+                        <CardDescription>无需填写任何 Client ID 或 Secret：在 orig-hub 设置页填写本服务地址后点击「连接」，在浏览器完成授权登录即可上传媒体；管理员可在此停用或启用内置连接（身份/白名单只读，停用即时阻断已发 token）</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                        <div className="flex items-center gap-2 text-sm min-w-0">
-                            <span className="font-medium">内置客户端</span>
-                            <code className="truncate" data-testid="oauth-hub-client-id">{HUB_CLIENT_ID}</code>
-                            <Badge variant="outline">只读</Badge>
-                            <Badge variant={hubClient?.enabled === false ? 'secondary' : 'default'} data-testid="oauth-hub-status">
-                                {hubClient?.enabled === false ? '停用' : '已启用'}
-                            </Badge>
+                        <div className="flex items-center justify-between gap-3 text-sm min-w-0">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-medium">内置客户端</span>
+                                <code className="truncate" data-testid="oauth-hub-client-id">{HUB_CLIENT_ID}</code>
+                                <Badge variant="outline">只读</Badge>
+                                <Badge variant={hubClient?.enabled === false ? 'secondary' : 'default'} data-testid="oauth-hub-status">
+                                    {hubClient?.enabled === false ? '停用' : '已启用'}
+                                </Badge>
+                            </div>
+                            {/* BUG-512: admin can disable/re-enable the built-in hub connection. */}
+                            <Button variant="outline" size="sm" className="flex-shrink-0"
+                                    onClick={() => toggle.mutate(HUB_CLIENT_ID)}
+                                    disabled={toggle.isPending || isLoading}
+                                    data-testid="oauth-hub-toggle">
+                                {hubClient?.enabled === false ? '启用连接' : '停用连接'}
+                            </Button>
                         </div>
                         <div className="flex flex-wrap gap-1">
                             {(hubClient?.scopes || ALL_SCOPES).map((s) => <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>)}
