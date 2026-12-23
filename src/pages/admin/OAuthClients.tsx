@@ -139,8 +139,10 @@ export default function OAuthClients() {
             />
             <SettingsTabsNav active="oauth"/>
 
-            <div className="space-y-6 mt-6">
-                {/* REV-B B4: built-in hub connection card (read-only, zero Client input) */}
+            <div className="mt-6">
+                {/* REV-B B4 + BUG-509: single card with hub connection first and
+                    generic third-party clients as a secondary section. No
+                    placeholder authorize URL, no Client ID input. */}
                 <Card data-testid="oauth-hub-connection-card">
                     <CardHeader>
                         <CardTitle>orig-hub 连接</CardTitle>
@@ -162,21 +164,20 @@ export default function OAuthClients() {
                             {(hubClient?.redirect_uris || [DEFAULT_URIS]).map((u) => <Badge key={u} variant="outline" className="text-xs break-all">{u}</Badge>)}
                         </div>
                     </CardContent>
-                </Card>
 
-                {/* BUG-503 L1/L2 + REV-B B4: generic third-party clients (not a hub prerequisite) */}
-                <Card data-testid="oauth-clients-card">
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <div>
-                            <CardTitle>通用第三方客户端</CardTitle>
-                            <CardDescription>管理其他第三方应用的回调白名单、权限范围与启用状态；orig-hub 无需在此注册</CardDescription>
+                    {/* BUG-503 L1/L2 + REV-B B4: generic third-party clients as a
+                        secondary section inside the same card, not a hub prerequisite. */}
+                    <div className="border-t px-6 py-5 space-y-3" data-testid="oauth-generic-clients-section">
+                        <div className="flex items-center justify-between gap-3">
+                            <div>
+                                <CardTitle>通用第三方客户端</CardTitle>
+                                <CardDescription>管理其他第三方应用的回调白名单、权限范围与启用状态；orig-hub 无需在此注册</CardDescription>
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <Badge variant="outline" data-testid="oauth-client-count">{otherClients.length}</Badge>
+                                <Button variant="outline" size="sm" onClick={openCreate} data-testid="oauth-create-button">注册客户端</Button>
+                            </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Badge variant="outline" data-testid="oauth-client-count">{otherClients.length}</Badge>
-                            <Button variant="outline" size="sm" onClick={openCreate} data-testid="oauth-create-button">注册客户端</Button>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
                         {isLoading ? <p className="text-sm text-muted-foreground">加载中…</p> : otherClients.length === 0 ? (
                             <div className="flex items-center justify-between rounded-md border border-dashed p-4" data-testid="oauth-empty-state">
                                 <p className="text-sm text-muted-foreground">尚无其他第三方客户端；orig-hub 使用内置客户端，无需注册即可连接</p>
@@ -219,7 +220,7 @@ export default function OAuthClients() {
                                 ))}
                             </ul>
                         )}
-                    </CardContent>
+                    </div>
                 </Card>
             </div>
 
