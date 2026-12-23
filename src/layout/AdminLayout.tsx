@@ -259,20 +259,22 @@ const AdminSidebar = memo(function AdminSidebar({collapsed, onToggleCollapse}: S
                                                     to={item.path}
                                                     data-testid={`nav-link-${item.id}`}
                                                     data-nav-active={active ? 'true' : 'false'}
-                                                    className={`cursor-pointer flex items-center gap-3 w-full transition-all ${
+                                                    className={`relative cursor-pointer flex items-center gap-3 w-full transition-all ${
                                                         collapsed
                                                             ? 'justify-center px-2 py-2 mx-auto'
                                                             : 'px-4 py-2'
                                                     } ${
                                                         active
-                                                            ? 'bg-sidebar-accent/20 text-sidebar-accent-foreground border-l-4 border-sidebar-accent font-semibold'
+                                                            ? 'bg-sidebar-accent/20 text-sidebar-accent-foreground border-l-4 border-sidebar-accent'
                                                             : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/10 border-l-4 border-transparent'
                                                     }`}
                                                     title={collapsed ? item.label : undefined}
                                                 >
                                                     <item.icon size={20} className="flex-shrink-0"/>
+                                                    {/* BUG-500/509: hierarchy guide is decorative and must not
+                                                        shift the child text axis (all rows stay at x=52). */}
                                                     {isChild && (
-                                                        <span aria-hidden="true" className="h-4 w-px bg-sidebar-border flex-shrink-0"/>
+                                                        <span aria-hidden="true" className="absolute left-[46px] top-1/2 -translate-y-1/2 h-4 w-px bg-sidebar-border"/>
                                                     )}
                                                     {!collapsed && <span className="text-sm truncate">{item.label}</span>}
                                                 </Link>
